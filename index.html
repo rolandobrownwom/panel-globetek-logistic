@@ -536,8 +536,8 @@
           </button>
         </div>
 
-        <!-- Fila 1: Filtros de Enrolamiento + Estado -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-purple-50/60 p-3 rounded-xl border border-purple-100">
+        <!-- Fila 1: Filtros de Enrolamiento + Estado + Equipos con más de un Estado -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 bg-purple-50/60 p-3 rounded-xl border border-purple-100">
           <div>
             <label class="block text-xs font-bold text-[#4B116F] mb-1">Mes de Enrolamiento</label>
             <select id="v4FiltroMesEnrol" class="wom-input w-full bg-white border border-gray-300 rounded-lg px-3 py-1.5 text-sm">
@@ -560,6 +560,13 @@
             <label class="block text-xs font-bold text-[#4B116F] mb-1">Estado</label>
             <select id="v4FiltroEstado" class="wom-input w-full bg-white border border-gray-300 rounded-lg px-3 py-1.5 text-sm">
               <option value="">Todos los estados</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[#E6007E] mb-1">Equipos con mas de un Estado</label>
+            <select id="v4FiltroMultiEstado" class="wom-input w-full bg-white border border-purple-300 rounded-lg px-3 py-1.5 text-sm font-medium text-[#4B116F]">
+              <option value="">Todos los equipos</option>
+              <option value="SI">Sí (más de 1 estado)</option>
             </select>
           </div>
         </div>
@@ -586,7 +593,7 @@
         </div>
       </section>
 
-      <!-- Tarjetas de Indicadores Dinámicos (Solo Total + Estados reales presentes en los datos) -->
+      <!-- Tarjetas de Indicadores Dinámicos (Total Equipos Únicos + Estados reales) -->
       <section id="v4ContenedorKPIs" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       </section>
 
@@ -633,17 +640,16 @@
   <script>
     const APPS_SCRIPT_URL = 'https://script.google.com/a/macros/wom.cl/s/AKfycbwcja0qQAlOQH3Bkk5oiX9lcukPBlwYsWFJBaea6Btnhn0VO4twJA042qrsHhSOR7ABiw/exec';
 
-    // Vistas 1, 2 y 3 comparten la misma estructura base de tabla, KPIs y gráficos
     const estadoVistas = {
       v1: { originales: [], filtrados: [], pagina: 1, chartMarcas: null, chartOrg: null, tieneFiltrosFecha: false },
       v2: { originales: [], filtrados: [], pagina: 1, chartMarcas: null, chartOrg: null, tieneFiltrosFecha: true },
       v3: { originales: [], filtrados: [], pagina: 1, chartMarcas: null, chartOrg: null, tieneFiltrosFecha: false }
     };
 
-    // Vista 4 corresponde a Estado de Equipos Cargados
     const estadoV4 = {
       originales: [],
       filtrados: [],
+      imeisMultiEstado: new Set(),
       pagina: 1
     };
 
@@ -743,19 +749,42 @@
         // Vista 4: Estado de Equipos Cargados
         const estData = payload.estadoEquipos || { fechaActualizacionArchivo: 'Sin fecha', registros: [] };
         document.getElementById('v4EtiquetaFechaArchivo').textContent = estData.fechaActualizacionArchivo || 'Sin fecha';
+
+        // Mapear estados distintos por cada IMEI para detectar "Equipos con mas de un Estado"
+        const estadosPorImei = {};
+        (estData.registros || []).forEach(r => {
+          const imeiKey = String(r.IMEI || '').trim();
+          const estVal = String(r.Estado || '').trim().toUpperCase();
+          if (imeiKey) {
+            if (!estadosPorImei[imeiKey]) estadosPorImei[imeiKey] = new Set();
+            estadosPorImei[imeiKey].add(estVal);
+          }
+        });
+
+        estadoV4.imeisMultiEstado = new Set(
+          Object.entries(estadosPorImei)
+            .filter(([_, setEst]) => setEst.size > 1)
+            .map(([imeiKey, _]) => imeiKey)
+        );
+
         estadoV4.originales = (estData.registros || []).map(r => {
           const infoEnrol = obtenerInfoFechaFlexible(r.Fecha_Enrolamiento);
+          const imeiKey = String(r.IMEI || '').trim();
           return {
             ...r,
-            TAC: r.TAC || String(r.IMEI || '').trim().slice(0, 8),
+            IMEI: imeiKey,
+            TAC: r.TAC || imeiKey.slice(0, 8),
             mesEnrol: infoEnrol.mes,
             semanaEnrol: infoEnrol.semana,
-            fechaEnrolNorm: infoEnrol.fecha || r.Fecha_Enrolamiento
+            fechaEnrolNorm: infoEnrol.fecha || r.Fecha_Enrolamiento,
+            tieneMultiEstado: estadoV4.imeisMultiEstado.has(imeiKey)
           };
         });
 
+        const totalUnicosV4 = Object.keys(estadosPorImei).length;
+
         spinner.style.display = 'none';
-        statusText.innerHTML = `✅ <b>Conectado:</b> ${estadoVistas.v1.originales.length.toLocaleString('es-CL')} homologados | ${estadoVistas.v2.originales.length.toLocaleString('es-CL')} cargados | <b>${estadoVistas.v3.originales.length.toLocaleString('es-CL')} para cargar</b> | ${estadoV4.originales.length.toLocaleString('es-CL')} en estado.`;
+        statusText.innerHTML = `✅ <b>Conectado:</b> ${estadoVistas.v1.originales.length.toLocaleString('es-CL')} homologados | ${estadoVistas.v2.originales.length.toLocaleString('es-CL')} cargados | <b>${estadoVistas.v3.originales.length.toLocaleString('es-CL')} para cargar</b> | ${totalUnicosV4.toLocaleString('es-CL')} equipos únicos en estado.`;
 
         aplicarFiltros('v1');
         aplicarFiltros('v2');
@@ -960,19 +989,21 @@
 
     // ==================== LÓGICA VISTA 4 (ESTADO DE EQUIPOS) ====================
     function aplicarFiltrosV4() {
-      const fMes    = document.getElementById('v4FiltroMesEnrol').value;
-      const fSemana = document.getElementById('v4FiltroSemanaEnrol').value;
-      const fFecha  = document.getElementById('v4FiltroFechaEnrol').value;
-      const fEstado = document.getElementById('v4FiltroEstado').value;
-      const fSKU    = document.getElementById('v4FiltroSKU').value.trim().toLowerCase();
-      const fDesc   = document.getElementById('v4FiltroDesc').value.trim().toLowerCase();
-      const fImei   = document.getElementById('v4FiltroImei').value.trim().toLowerCase();
+      const fMes         = document.getElementById('v4FiltroMesEnrol').value;
+      const fSemana      = document.getElementById('v4FiltroSemanaEnrol').value;
+      const fFecha       = document.getElementById('v4FiltroFechaEnrol').value;
+      const fEstado      = document.getElementById('v4FiltroEstado').value;
+      const fMultiEstado = document.getElementById('v4FiltroMultiEstado').value;
+      const fSKU         = document.getElementById('v4FiltroSKU').value.trim().toLowerCase();
+      const fDesc        = document.getElementById('v4FiltroDesc').value.trim().toLowerCase();
+      const fImei        = document.getElementById('v4FiltroImei').value.trim().toLowerCase();
 
       estadoV4.filtrados = estadoV4.originales.filter(item => {
         if (fMes && item.mesEnrol !== fMes) return false;
         if (fSemana && item.semanaEnrol !== fSemana) return false;
         if (fFecha && item.fechaEnrolNorm !== fFecha) return false;
         if (fEstado && item.Estado !== fEstado) return false;
+        if (fMultiEstado === 'SI' && !item.tieneMultiEstado) return false;
 
         if (fSKU && !String(item.SKU).toLowerCase().includes(fSKU)) return false;
         if (fDesc && !String(item.DESCRIPCION).toLowerCase().includes(fDesc)) return false;
@@ -1000,27 +1031,36 @@
 
     function actualizarKPIsV4() {
       const contenedor = document.getElementById('v4ContenedorKPIs');
-      const total = estadoV4.filtrados.length;
 
-      const conteoEstados = {};
+      // Total de equipos únicos (IMEIs únicos sin importar cuántos estados tenga cada uno)
+      const totalImeisUnicos = new Set(
+        estadoV4.filtrados.map(item => String(item.IMEI || '').trim()).filter(Boolean)
+      ).size;
+
+      // Contar IMEIs únicos por cada estado
+      const imeisPorEstado = {};
       estadoV4.filtrados.forEach(item => {
         const est = (item.Estado || 'Sin Estado').trim();
-        conteoEstados[est] = (conteoEstados[est] || 0) + 1;
+        const imeiKey = String(item.IMEI || '').trim();
+        if (!imeisPorEstado[est]) imeisPorEstado[est] = new Set();
+        if (imeiKey) imeisPorEstado[est].add(imeiKey);
       });
 
-      const estadosPresentes = Object.entries(conteoEstados).sort((a, b) => b[1] - a[1]);
+      const estadosPresentes = Object.entries(imeisPorEstado)
+        .map(([est, setImeis]) => [est, setImeis.size])
+        .sort((a, b) => b[1] - a[1]);
 
       let html = `
         <div class="wom-card p-5 border-t-4 border-[#4B116F]">
           <p class="text-xs font-bold uppercase text-gray-400">Total Equipos</p>
-          <p class="text-3xl font-black text-[#4B116F] mt-1">${total.toLocaleString('es-CL')}</p>
-          <p class="text-[11px] font-semibold text-gray-400 mt-1">100,0% de la selección</p>
+          <p class="text-3xl font-black text-[#4B116F] mt-1">${totalImeisUnicos.toLocaleString('es-CL')}</p>
+          <p class="text-[11px] font-semibold text-gray-400 mt-1">IMEIs únicos (100,0%)</p>
         </div>
       `;
 
       const coloresBorde = ['#E6007E', '#781C9E', '#9333EA', '#DB2777', '#6D28D9'];
       estadosPresentes.forEach(([estado, cantidad], idx) => {
-        const pct = total > 0 ? ((cantidad / total) * 100).toFixed(1).replace('.', ',') : '0,0';
+        const pct = totalImeisUnicos > 0 ? ((cantidad / totalImeisUnicos) * 100).toFixed(1).replace('.', ',') : '0,0';
         const color = coloresBorde[idx % coloresBorde.length];
         html += `
           <div class="wom-card p-5 border-t-4" style="border-top-color: ${color}">
@@ -1050,10 +1090,14 @@
           : 'bg-amber-100 text-amber-800';
 
         const skuNoEncontrado = row.SKU === 'No encontrado';
+        const multiBadge = row.tieneMultiEstado
+          ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-purple-100 text-[#4B116F] text-[10px] font-bold" title="Este IMEI tiene más de un estado">Multi-estado</span>`
+          : '';
+
         const tr = document.createElement('tr');
         tr.className = 'hover:bg-purple-50/70 transition';
         tr.innerHTML = `
-          <td class="px-4 py-2.5 font-mono text-xs font-semibold text-gray-800 whitespace-nowrap">${row.IMEI}</td>
+          <td class="px-4 py-2.5 font-mono text-xs font-semibold text-gray-800 whitespace-nowrap">${row.IMEI}${multiBadge}</td>
           <td class="px-4 py-2.5 font-mono text-xs text-gray-500 whitespace-nowrap">${row.TAC}</td>
           <td class="px-4 py-2.5 font-mono text-xs ${skuNoEncontrado ? 'text-gray-400 italic' : 'font-semibold text-[#4B116F]'} whitespace-nowrap">${row.SKU}</td>
           <td class="px-4 py-2.5 text-xs ${skuNoEncontrado ? 'text-gray-400 italic' : 'text-gray-800'}">${row.DESCRIPCION}</td>
@@ -1067,8 +1111,9 @@
         tbody.appendChild(tr);
       });
 
+      const unicosFiltrados = new Set(estadoV4.filtrados.map(r => r.IMEI).filter(Boolean)).size;
       document.getElementById('v4TablaContador').textContent =
-        `Mostrando ${slice.length} de ${estadoV4.filtrados.length.toLocaleString('es-CL')} registros filtrados`;
+        `Mostrando ${slice.length} de ${estadoV4.filtrados.length.toLocaleString('es-CL')} registros (${unicosFiltrados.toLocaleString('es-CL')} equipos únicos)`;
       document.getElementById('v4InfoPagina').textContent = `Página ${estadoV4.pagina} de ${totalPaginas}`;
       document.getElementById('v4BtnPrev').disabled = estadoV4.pagina <= 1;
       document.getElementById('v4BtnNext').disabled = estadoV4.pagina >= totalPaginas;
@@ -1081,7 +1126,7 @@
 
     function limpiarFiltrosV4() {
       ['v4FiltroMesEnrol', 'v4FiltroSemanaEnrol', 'v4FiltroFechaEnrol', 'v4FiltroEstado',
-       'v4FiltroSKU', 'v4FiltroDesc', 'v4FiltroImei'].forEach(id => {
+       'v4FiltroMultiEstado', 'v4FiltroSKU', 'v4FiltroDesc', 'v4FiltroImei'].forEach(id => {
         document.getElementById(id).value = '';
       });
       aplicarFiltrosV4();
@@ -1143,7 +1188,7 @@
     });
 
     // Listeners Vista 4
-    ['v4FiltroMesEnrol', 'v4FiltroSemanaEnrol', 'v4FiltroFechaEnrol', 'v4FiltroEstado'].forEach(id => {
+    ['v4FiltroMesEnrol', 'v4FiltroSemanaEnrol', 'v4FiltroFechaEnrol', 'v4FiltroEstado', 'v4FiltroMultiEstado'].forEach(id => {
       document.getElementById(id).addEventListener('change', aplicarFiltrosV4);
     });
     ['v4FiltroSKU', 'v4FiltroDesc', 'v4FiltroImei'].forEach(id => {
