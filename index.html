@@ -48,27 +48,31 @@
         </div>
         <div>
           <h1 class="text-xl font-bold tracking-tight">Portal Operaciones Globetek</h1>
-          <p class="text-xs text-purple-200">Gestión de Homologación, Cargas y Estado de Dispositivos</p>
+          <p class="text-xs text-purple-200">Gestión de Homologación, Cargas, Estado y Ventas</p>
         </div>
       </div>
 
-      <!-- Navegación entre las 4 Vistas -->
-      <nav class="flex flex-wrap items-center gap-2 bg-black/25 p-1.5 rounded-xl">
+      <!-- Navegación entre las 5 Vistas -->
+      <nav class="flex flex-wrap items-center gap-1.5 bg-black/25 p-1.5 rounded-xl">
         <button id="tabBtn1" onclick="cambiarVista('vista1')"
-                class="px-3.5 py-1.5 rounded-lg bg-[#E6007E] text-white text-xs sm:text-sm font-semibold shadow transition">
+                class="px-3 py-1.5 rounded-lg bg-[#E6007E] text-white text-xs font-semibold shadow transition">
           1. Stock ORACLE Homologado
         </button>
         <button id="tabBtn2" onclick="cambiarVista('vista2')"
-                class="px-3.5 py-1.5 rounded-lg text-purple-100 hover:bg-white/10 text-xs sm:text-sm font-semibold transition">
+                class="px-3 py-1.5 rounded-lg text-purple-100 hover:bg-white/10 text-xs font-semibold transition">
           2. Equipos Cargados
         </button>
         <button id="tabBtn3" onclick="cambiarVista('vista3')"
-                class="px-3.5 py-1.5 rounded-lg text-purple-100 hover:bg-white/10 text-xs sm:text-sm font-semibold transition">
+                class="px-3 py-1.5 rounded-lg text-purple-100 hover:bg-white/10 text-xs font-semibold transition">
           3. Equipos para cargar
         </button>
         <button id="tabBtn4" onclick="cambiarVista('vista4')"
-                class="px-3.5 py-1.5 rounded-lg text-purple-100 hover:bg-white/10 text-xs sm:text-sm font-semibold transition">
+                class="px-3 py-1.5 rounded-lg text-purple-100 hover:bg-white/10 text-xs font-semibold transition">
           4. Estado de Equipos Cargados
+        </button>
+        <button id="tabBtn5" onclick="cambiarVista('vista5')"
+                class="px-3 py-1.5 rounded-lg text-purple-100 hover:bg-white/10 text-xs font-semibold transition">
+          5. Ventas
         </button>
       </nav>
     </div>
@@ -80,7 +84,7 @@
     <div id="statusBanner" class="wom-card p-4 flex items-center justify-between border-l-4 border-[#E6007E]">
       <div class="flex items-center gap-3">
         <div id="spinner" class="animate-spin rounded-full h-5 w-5 border-2 border-[#E6007E] border-t-transparent"></div>
-        <span id="statusText" class="text-sm font-medium text-[#4B116F]">Conectando con Google Drive, maestro de ORGs, Aprobados y Estados...</span>
+        <span id="statusText" class="text-sm font-medium text-[#4B116F]">Conectando con Google Drive, maestro de ORGs, Aprobados, Estados y Ventas...</span>
       </div>
       <button onclick="cargarDatos()" class="text-xs font-semibold text-[#E6007E] hover:underline shrink-0 ml-4">
         ↻ Actualizar datos
@@ -536,7 +540,6 @@
           </button>
         </div>
 
-        <!-- Fila 1: Filtros de Enrolamiento + Estado + Equipos con más de un Estado -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 bg-purple-50/60 p-3 rounded-xl border border-purple-100">
           <div>
             <label class="block text-xs font-bold text-[#4B116F] mb-1">Mes de Enrolamiento</label>
@@ -571,7 +574,6 @@
           </div>
         </div>
 
-        <!-- Fila 2: Buscadores Predictivos (SKU, DESCRIPCION) + Búsqueda Directa de IMEI -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label class="block text-xs font-bold text-gray-600 mb-1">SKU (ej. 2014)</label>
@@ -593,11 +595,8 @@
         </div>
       </section>
 
-      <!-- Tarjetas de Indicadores Dinámicos (Total Equipos Únicos + Estados reales) -->
-      <section id="v4ContenedorKPIs" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      </section>
+      <section id="v4ContenedorKPIs" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></section>
 
-      <!-- Tabla Descargable de Estado de Equipos -->
       <section class="wom-card overflow-hidden">
         <div class="p-4 bg-white border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
@@ -635,6 +634,155 @@
       </section>
     </div>
 
+    <!-- ===================================================================== -->
+    <!-- VISTA 5: 5. VENTAS (Cruce ZSMART + DWH + Estado Globetek)             -->
+    <!-- ===================================================================== -->
+    <div id="vista5" class="space-y-6 hidden">
+      <section class="wom-card p-5 space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-gray-100 pb-3">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-[#4B116F] flex items-center gap-2">
+              <span>🔍</span> Filtros Dinámicos de Ventas (Cruce ZSMART / DWH)
+            </h2>
+            <!-- Etiqueta Fecha y Hora de Ventas -->
+            <span class="inline-flex items-center gap-1.5 bg-[#4B116F] text-white text-xs font-bold px-3 py-1 rounded-full shadow-sm">
+              <span>📅 Act. Ventas:</span>
+              <span id="v5EtiquetaFechaVentas" class="text-[#FF85C8]">--/--/----</span>
+            </span>
+            <!-- Etiqueta Fecha y Hora de Estado Globetek -->
+            <span class="inline-flex items-center gap-1.5 bg-[#781C9E] text-white text-xs font-bold px-3 py-1 rounded-full shadow-sm">
+              <span>🕒 Act. Estado Globetek:</span>
+              <span id="v5EtiquetaFechaGlobetek" class="text-[#FF85C8]">--/--/----</span>
+            </span>
+          </div>
+          <button onclick="limpiarFiltrosV5()" class="text-xs bg-purple-100 hover:bg-[#E6007E] hover:text-white text-[#4B116F] font-semibold px-3 py-1.5 rounded-lg transition self-start lg:self-auto">
+            Limpiar todos los filtros
+          </button>
+        </div>
+
+        <!-- Filtros de todas las columnas excepto FECHA (11 filtros dinámicos) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 bg-purple-50/50 p-3 rounded-xl border border-purple-100">
+          <div>
+            <label class="block text-xs font-bold text-[#4B116F] mb-1">Origen Dato</label>
+            <select id="v5FiltroOrigen" class="wom-input w-full bg-white border border-gray-300 rounded-lg px-2.5 py-1.5 text-sm">
+              <option value="">Todos los orígenes</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[#4B116F] mb-1">Estado Globetek</label>
+            <select id="v5FiltroEstadoGlobetek" class="wom-input w-full bg-white border border-gray-300 rounded-lg px-2.5 py-1.5 text-sm">
+              <option value="">Todos los estados</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[#4B116F] mb-1">Modalidad Venta</label>
+            <select id="v5FiltroModalidad" class="wom-input w-full bg-white border border-gray-300 rounded-lg px-2.5 py-1.5 text-sm">
+              <option value="">Todas las modalidades</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-600 mb-1">SKU</label>
+            <input type="text" id="v5FiltroSKU" list="v5ListSKU" placeholder="Buscar SKU..."
+                   class="wom-input w-full bg-white border border-gray-300 rounded-lg px-2.5 py-1.5 text-sm" />
+            <datalist id="v5ListSKU"></datalist>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-600 mb-1">Descripción</label>
+            <input type="text" id="v5FiltroDesc" list="v5ListDesc" placeholder="Modelo..."
+                   class="wom-input w-full bg-white border border-gray-300 rounded-lg px-2.5 py-1.5 text-sm" />
+            <datalist id="v5ListDesc"></datalist>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-600 mb-1">IMEI</label>
+            <input type="text" id="v5FiltroImei" placeholder="Escribir IMEI..."
+                   class="wom-input w-full bg-white border border-gray-300 rounded-lg px-2.5 py-1.5 text-sm font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-600 mb-1">TAC</label>
+            <input type="text" id="v5FiltroTac" list="v5ListTac" placeholder="8 dígitos TAC..."
+                   class="wom-input w-full bg-white border border-gray-300 rounded-lg px-2.5 py-1.5 text-sm font-mono" />
+            <datalist id="v5ListTac"></datalist>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-600 mb-1">DOC_NBR (RUT)</label>
+            <input type="text" id="v5FiltroDocNbr" placeholder="Ej: 18252653-7..."
+                   class="wom-input w-full bg-white border border-gray-300 rounded-lg px-2.5 py-1.5 text-sm font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-600 mb-1">CUST_ORDER_ID</label>
+            <input type="text" id="v5FiltroCustOrder" placeholder="ID Orden Cliente..."
+                   class="wom-input w-full bg-white border border-gray-300 rounded-lg px-2.5 py-1.5 text-sm font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-600 mb-1">ORDER_ITEM_ID</label>
+            <input type="text" id="v5FiltroOrderItem" placeholder="ID Item Orden..."
+                   class="wom-input w-full bg-white border border-gray-300 rounded-lg px-2.5 py-1.5 text-sm font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-600 mb-1">SUBS_ID</label>
+            <input type="text" id="v5FiltroSubsId" placeholder="ID Suscripción..."
+                   class="wom-input w-full bg-white border border-gray-300 rounded-lg px-2.5 py-1.5 text-sm font-mono" />
+          </div>
+        </div>
+      </section>
+
+      <!-- Tarjetas de Indicadores Dinámicos Vista 5:
+           Total Ventas (IMEIs únicos) + Cargadas Globetek + No Cargadas Globetek + Desglose por Modalidad de Venta -->
+      <section id="v5ContenedorKPIs" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4"></section>
+
+      <!-- Gráfico Total de Ventas por SKU -->
+      <section class="wom-card p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-bold text-[#4B116F]">Total de Ventas por SKU (Unidades / IMEIs Únicos)</h3>
+          <span id="v5SubtituloGrafico" class="text-xs text-gray-400">Top SKUs según filtros activos</span>
+        </div>
+        <div class="h-72">
+          <canvas id="v5ChartSKU"></canvas>
+        </div>
+      </section>
+
+      <!-- Tabla Descargable de Ventas -->
+      <section class="wom-card overflow-hidden">
+        <div class="p-4 bg-white border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-[#4B116F]">Detalle Consolidado de Ventas y Estado Globetek</h3>
+            <p id="v5TablaContador" class="text-xs text-gray-500">Mostrando 0 registros</p>
+          </div>
+          <button onclick="exportarCSVV5()" class="bg-[#4B116F] hover:bg-[#781C9E] text-white text-xs font-semibold px-4 py-2 rounded-lg transition shadow-sm">
+            ⬇ Descargar vista filtrada (.CSV)
+          </button>
+        </div>
+        <div class="overflow-x-auto max-h-[540px]">
+          <table class="min-w-full divide-y divide-gray-200 text-sm">
+            <thead class="bg-[#4B116F] text-white sticky top-0 z-10">
+              <tr>
+                <th class="px-3 py-3 text-left text-xs font-bold uppercase">Fecha</th>
+                <th class="px-3 py-3 text-left text-xs font-bold uppercase">SKU</th>
+                <th class="px-3 py-3 text-left text-xs font-bold uppercase">Descripción</th>
+                <th class="px-3 py-3 text-left text-xs font-bold uppercase">IMEI</th>
+                <th class="px-3 py-3 text-left text-xs font-bold uppercase">TAC</th>
+                <th class="px-3 py-3 text-left text-xs font-bold uppercase">Modalidad Venta</th>
+                <th class="px-3 py-3 text-left text-xs font-bold uppercase">DOC_NBR</th>
+                <th class="px-3 py-3 text-left text-xs font-bold uppercase">CUST_ORDER_ID</th>
+                <th class="px-3 py-3 text-left text-xs font-bold uppercase">ORDER_ITEM_ID</th>
+                <th class="px-3 py-3 text-left text-xs font-bold uppercase">SUBS_ID</th>
+                <th class="px-3 py-3 text-left text-xs font-bold uppercase">Origen Dato</th>
+                <th class="px-3 py-3 text-left text-xs font-bold uppercase">Estado Globetek</th>
+              </tr>
+            </thead>
+            <tbody id="v5TablaCuerpo" class="bg-white divide-y divide-gray-100"></tbody>
+          </table>
+        </div>
+        <div class="p-3 bg-gray-50 border-t border-gray-200 flex items-center justify-between text-xs text-gray-600">
+          <span id="v5InfoPagina">Página 1 de 1</span>
+          <div class="flex gap-2">
+            <button id="v5BtnPrev" onclick="cambiarPaginaV5(-1)" class="px-3 py-1 bg-white border rounded hover:bg-purple-50 disabled:opacity-40">Anterior</button>
+            <button id="v5BtnNext" onclick="cambiarPaginaV5(1)" class="px-3 py-1 bg-white border rounded hover:bg-purple-50 disabled:opacity-40">Siguiente</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
   </main>
 
   <script>
@@ -653,6 +801,13 @@
       pagina: 1
     };
 
+    const estadoV5 = {
+      originales: [],
+      filtrados: [],
+      pagina: 1,
+      chartSKU: null
+    };
+
     const filasPorPagina = 100;
 
     const nombresMeses = {
@@ -662,17 +817,18 @@
     };
 
     function cambiarVista(vistaId) {
-      ['vista1', 'vista2', 'vista3', 'vista4'].forEach(id => {
+      ['vista1', 'vista2', 'vista3', 'vista4', 'vista5'].forEach(id => {
         document.getElementById(id).classList.toggle('hidden', id !== vistaId);
       });
 
-      const activos = 'px-3.5 py-1.5 rounded-lg bg-[#E6007E] text-white text-xs sm:text-sm font-semibold shadow transition';
-      const inactivos = 'px-3.5 py-1.5 rounded-lg text-purple-100 hover:bg-white/10 text-xs sm:text-sm font-semibold transition';
+      const activos = 'px-3 py-1.5 rounded-lg bg-[#E6007E] text-white text-xs font-semibold shadow transition';
+      const inactivos = 'px-3 py-1.5 rounded-lg text-purple-100 hover:bg-white/10 text-xs font-semibold transition';
 
       document.getElementById('tabBtn1').className = vistaId === 'vista1' ? activos : inactivos;
       document.getElementById('tabBtn2').className = vistaId === 'vista2' ? activos : inactivos;
       document.getElementById('tabBtn3').className = vistaId === 'vista3' ? activos : inactivos;
       document.getElementById('tabBtn4').className = vistaId === 'vista4' ? activos : inactivos;
+      document.getElementById('tabBtn5').className = vistaId === 'vista5' ? activos : inactivos;
     }
 
     function obtenerInfoFechaFlexible(fechaStr) {
@@ -713,7 +869,7 @@
       const spinner = document.getElementById('spinner');
       const statusText = document.getElementById('statusText');
       spinner.style.display = 'block';
-      statusText.textContent = 'Conectando con Google Drive, maestro de ORGs, Aprobados y Estados...';
+      statusText.textContent = 'Conectando con Google Drive, maestro de ORGs, Aprobados, Estados y Ventas...';
 
       const oldScript = document.getElementById('jsonpScript');
       if (oldScript) oldScript.remove();
@@ -737,7 +893,7 @@
           ...obtenerInfoFechaFlexible(r.Fecha_Carga)
         }));
 
-        // Vista 3: Equipos para cargar (Homologados menos Cargados)
+        // Vista 3: Equipos para cargar
         const paraCargarData = payload.equiposParaCargar || { fechaArchivo: fechaV1, registros: [] };
         document.getElementById('v3EtiquetaFecha').textContent = paraCargarData.fechaArchivo || fechaV1;
         estadoVistas.v3.originales = (paraCargarData.registros || []).map(r => ({
@@ -750,7 +906,6 @@
         const estData = payload.estadoEquipos || { fechaActualizacionArchivo: 'Sin fecha', registros: [] };
         document.getElementById('v4EtiquetaFechaArchivo').textContent = estData.fechaActualizacionArchivo || 'Sin fecha';
 
-        // Mapear estados distintos por cada IMEI para detectar "Equipos con mas de un Estado"
         const estadosPorImei = {};
         (estData.registros || []).forEach(r => {
           const imeiKey = String(r.IMEI || '').trim();
@@ -783,19 +938,34 @@
 
         const totalUnicosV4 = Object.keys(estadosPorImei).length;
 
+        // Vista 5: Ventas
+        const ventasData = payload.ventas || {
+          fechaActualizacionVentas: 'Sin fecha',
+          fechaActualizacionGlobetek: estData.fechaActualizacionArchivo || 'Sin fecha',
+          registros: []
+        };
+        document.getElementById('v5EtiquetaFechaVentas').textContent = ventasData.fechaActualizacionVentas || 'Sin fecha';
+        document.getElementById('v5EtiquetaFechaGlobetek').textContent = ventasData.fechaActualizacionGlobetek || 'Sin fecha';
+        estadoV5.originales = (ventasData.registros || []).map(r => ({
+          ...r,
+          IMEI: String(r.IMEI || '').trim(),
+          TAC: r.TAC || String(r.IMEI || '').trim().slice(0, 8)
+        }));
+
         spinner.style.display = 'none';
-        statusText.innerHTML = `✅ <b>Conectado:</b> ${estadoVistas.v1.originales.length.toLocaleString('es-CL')} homologados | ${estadoVistas.v2.originales.length.toLocaleString('es-CL')} cargados | <b>${estadoVistas.v3.originales.length.toLocaleString('es-CL')} para cargar</b> | ${totalUnicosV4.toLocaleString('es-CL')} equipos únicos en estado.`;
+        statusText.innerHTML = `✅ <b>Conectado:</b> ${estadoVistas.v1.originales.length.toLocaleString('es-CL')} homologados | ${estadoVistas.v2.originales.length.toLocaleString('es-CL')} cargados | <b>${estadoVistas.v3.originales.length.toLocaleString('es-CL')} para cargar</b> | ${totalUnicosV4.toLocaleString('es-CL')} en estado | <b>${estadoV5.originales.length.toLocaleString('es-CL')} ventas</b>.`;
 
         aplicarFiltros('v1');
         aplicarFiltros('v2');
         aplicarFiltros('v3');
         aplicarFiltrosV4();
+        aplicarFiltrosV5();
       };
 
       window.timerCarga = setTimeout(() => {
         spinner.style.display = 'none';
         statusText.innerHTML = `⚠️ <b>Tiempo de espera agotado:</b> Verifica tener iniciada tu sesión <b>@wom.cl</b> y revisa el <a href="${APPS_SCRIPT_URL}" target="_blank" class="underline font-bold">enlace de Apps Script</a>.`;
-      }, 24000);
+      }, 28000);
 
       const script = document.createElement('script');
       script.id = 'jsonpScript';
@@ -1032,12 +1202,10 @@
     function actualizarKPIsV4() {
       const contenedor = document.getElementById('v4ContenedorKPIs');
 
-      // Total de equipos únicos (IMEIs únicos sin importar cuántos estados tenga cada uno)
       const totalImeisUnicos = new Set(
         estadoV4.filtrados.map(item => String(item.IMEI || '').trim()).filter(Boolean)
       ).size;
 
-      // Contar IMEIs únicos por cada estado
       const imeisPorEstado = {};
       estadoV4.filtrados.forEach(item => {
         const est = (item.Estado || 'Sin Estado').trim();
@@ -1142,6 +1310,245 @@
       descargarBlobCSV(filas, 'Estado_Equipos_Cargados');
     }
 
+    // ==================== LÓGICA VISTA 5 (VENTAS) ====================
+    function aplicarFiltrosV5() {
+      const fOrigen    = document.getElementById('v5FiltroOrigen').value;
+      const fEstGlob   = document.getElementById('v5FiltroEstadoGlobetek').value;
+      const fModalidad = document.getElementById('v5FiltroModalidad').value;
+      const fSKU       = document.getElementById('v5FiltroSKU').value.trim().toLowerCase();
+      const fDesc      = document.getElementById('v5FiltroDesc').value.trim().toLowerCase();
+      const fImei      = document.getElementById('v5FiltroImei').value.trim().toLowerCase();
+      const fTac       = document.getElementById('v5FiltroTac').value.trim().toLowerCase();
+      const fDocNbr    = document.getElementById('v5FiltroDocNbr').value.trim().toLowerCase();
+      const fCustOrder = document.getElementById('v5FiltroCustOrder').value.trim().toLowerCase();
+      const fOrderItem = document.getElementById('v5FiltroOrderItem').value.trim().toLowerCase();
+      const fSubsId    = document.getElementById('v5FiltroSubsId').value.trim().toLowerCase();
+
+      estadoV5.filtrados = estadoV5.originales.filter(item => {
+        if (fOrigen && item.ORIGEN_DATO !== fOrigen) return false;
+        if (fEstGlob && item.ESTADO_GLOBETEK !== fEstGlob) return false;
+        if (fModalidad && item.MODALIDAD_VENTA !== fModalidad) return false;
+
+        if (fSKU && !String(item.SKU).toLowerCase().includes(fSKU)) return false;
+        if (fDesc && !String(item.DESCRIPCION).toLowerCase().includes(fDesc)) return false;
+        if (fImei && !String(item.IMEI).toLowerCase().includes(fImei)) return false;
+        if (fTac && !String(item.TAC).toLowerCase().includes(fTac)) return false;
+        if (fDocNbr && !String(item.DOC_NBR).toLowerCase().includes(fDocNbr)) return false;
+        if (fCustOrder && !String(item.CUST_ORDER_ID).toLowerCase().includes(fCustOrder)) return false;
+        if (fOrderItem && !String(item.ORDER_ITEM_ID).toLowerCase().includes(fOrderItem)) return false;
+        if (fSubsId && !String(item.SUBS_ID).toLowerCase().includes(fSubsId)) return false;
+
+        return true;
+      });
+
+      actualizarOpcionesDinamicasV5();
+      actualizarKPIsV5();
+      actualizarGraficoV5();
+      estadoV5.pagina = 1;
+      renderizarTablaV5();
+    }
+
+    function actualizarOpcionesDinamicasV5() {
+      const flt = estadoV5.filtrados;
+      poblarSelect('v5FiltroOrigen', [...new Set(flt.map(d => d.ORIGEN_DATO).filter(Boolean))].sort());
+      poblarSelect('v5FiltroEstadoGlobetek', [...new Set(flt.map(d => d.ESTADO_GLOBETEK).filter(Boolean))].sort());
+      poblarSelect('v5FiltroModalidad', [...new Set(flt.map(d => d.MODALIDAD_VENTA).filter(Boolean))].sort());
+
+      poblarDatalist('v5ListSKU', [...new Set(flt.map(d => d.SKU).filter(Boolean))].sort().slice(0, 300));
+      poblarDatalist('v5ListDesc', [...new Set(flt.map(d => d.DESCRIPCION).filter(Boolean))].sort().slice(0, 300));
+      poblarDatalist('v5ListTac', [...new Set(flt.map(d => d.TAC).filter(Boolean))].sort().slice(0, 300));
+    }
+
+    function actualizarKPIsV5() {
+      const contenedor = document.getElementById('v5ContenedorKPIs');
+
+      const imeisUnicos = new Set();
+      const imeisCargadosGlobetek = new Set();
+      const imeisNoCargadosGlobetek = new Set();
+      const imeisPorModalidad = {};
+
+      estadoV5.filtrados.forEach(item => {
+        const imei = String(item.IMEI || '').trim();
+        if (!imei) return;
+
+        imeisUnicos.add(imei);
+
+        if (item.ESTADO_GLOBETEK === 'No Cargado en Globetek') {
+          imeisNoCargadosGlobetek.add(imei);
+        } else {
+          imeisCargadosGlobetek.add(imei);
+        }
+
+        const mod = (item.MODALIDAD_VENTA || 'Sin Modalidad').trim();
+        if (!imeisPorModalidad[mod]) imeisPorModalidad[mod] = new Set();
+        imeisPorModalidad[mod].add(imei);
+      });
+
+      const totalUnicos = imeisUnicos.size;
+      const totalCargadas = imeisCargadosGlobetek.size;
+      const totalNoCargadas = imeisNoCargadosGlobetek.size;
+
+      const pctCargadas = totalUnicos > 0 ? ((totalCargadas / totalUnicos) * 100).toFixed(1).replace('.', ',') : '0,0';
+      const pctNoCargadas = totalUnicos > 0 ? ((totalNoCargadas / totalUnicos) * 100).toFixed(1).replace('.', ',') : '0,0';
+
+      let html = `
+        <div class="wom-card p-4 border-t-4 border-[#4B116F]">
+          <p class="text-[11px] font-bold uppercase text-gray-400">Total Ventas</p>
+          <p class="text-2xl font-black text-[#4B116F] mt-1">${totalUnicos.toLocaleString('es-CL')}</p>
+          <p class="text-[11px] font-semibold text-gray-400 mt-1">IMEIs únicos (100,0%)</p>
+        </div>
+        <div class="wom-card p-4 border-t-4 border-emerald-500">
+          <p class="text-[11px] font-bold uppercase text-gray-400">Cargadas en Globetek</p>
+          <p class="text-2xl font-black text-emerald-700 mt-1">${totalCargadas.toLocaleString('es-CL')}</p>
+          <p class="text-[11px] font-bold text-emerald-600 mt-1">${pctCargadas}% del total</p>
+        </div>
+        <div class="wom-card p-4 border-t-4 border-amber-500">
+          <p class="text-[11px] font-bold uppercase text-gray-400">No Cargadas Globetek</p>
+          <p class="text-2xl font-black text-amber-700 mt-1">${totalNoCargadas.toLocaleString('es-CL')}</p>
+          <p class="text-[11px] font-bold text-amber-600 mt-1">${pctNoCargadas}% del total</p>
+        </div>
+      `;
+
+      // Agregar tarjeta por cada MODALIDAD_VENTA presente
+      const modalidadesOrdenadas = Object.entries(imeisPorModalidad)
+        .map(([mod, setM]) => [mod, setM.size])
+        .sort((a, b) => b[1] - a[1]);
+
+      const coloresMod = ['#E6007E', '#781C9E', '#9333EA', '#DB2777', '#6D28D9'];
+      modalidadesOrdenadas.forEach(([mod, cant], idx) => {
+        const pct = totalUnicos > 0 ? ((cant / totalUnicos) * 100).toFixed(1).replace('.', ',') : '0,0';
+        const color = coloresMod[idx % coloresMod.length];
+        html += `
+          <div class="wom-card p-4 border-t-4" style="border-top-color: ${color}">
+            <p class="text-[11px] font-bold uppercase text-gray-400 truncate" title="${mod}">${mod}</p>
+            <p class="text-2xl font-black text-gray-800 mt-1">${cant.toLocaleString('es-CL')}</p>
+            <p class="text-[11px] font-bold text-[#E6007E] mt-1">${pct}% de ventas</p>
+          </div>
+        `;
+      });
+
+      contenedor.innerHTML = html;
+    }
+
+    function actualizarGraficoV5() {
+      const conteoSKU = {};
+      estadoV5.filtrados.forEach(d => {
+        const skuKey = d.SKU ? `${d.SKU}${d.DESCRIPCION ? ' - ' + d.DESCRIPCION : ''}` : 'Sin SKU';
+        if (!conteoSKU[skuKey]) conteoSKU[skuKey] = new Set();
+        if (d.IMEI) conteoSKU[skuKey].add(d.IMEI);
+      });
+
+      const skusOrdenados = Object.entries(conteoSKU)
+        .map(([label, setI]) => [label, setI.size])
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 25); // Mostrar hasta los 25 principales SKUs para legibilidad
+
+      if (estadoV5.chartSKU) estadoV5.chartSKU.destroy();
+      estadoV5.chartSKU = new Chart(document.getElementById('v5ChartSKU'), {
+        type: 'bar',
+        data: {
+          labels: skusOrdenados.map(x => x[0]),
+          datasets: [{
+            label: 'Ventas (IMEIs Únicos)',
+            data: skusOrdenados.map(x => x[1]),
+            backgroundColor: '#781C9E',
+            hoverBackgroundColor: '#E6007E',
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: {
+              ticks: {
+                maxRotation: 35,
+                minRotation: 20,
+                font: { size: 10 }
+              }
+            },
+            y: { beginAtZero: true }
+          }
+        }
+      });
+    }
+
+    function renderizarTablaV5() {
+      const tbody = document.getElementById('v5TablaCuerpo');
+      tbody.innerHTML = '';
+
+      const totalPaginas = Math.max(1, Math.ceil(estadoV5.filtrados.length / filasPorPagina));
+      const inicio = (estadoV5.pagina - 1) * filasPorPagina;
+      const slice = estadoV5.filtrados.slice(inicio, inicio + filasPorPagina);
+
+      slice.forEach(row => {
+        // Color badge para Origen Dato
+        let origenBadge = 'bg-purple-100 text-[#4B116F]';
+        if (row.ORIGEN_DATO === 'AMBOS') origenBadge = 'bg-emerald-100 text-emerald-800';
+        else if (row.ORIGEN_DATO === 'DWH') origenBadge = 'bg-sky-100 text-sky-800';
+
+        // Color badge para Estado Globetek
+        const noCargado = row.ESTADO_GLOBETEK === 'No Cargado en Globetek';
+        const estadoBadge = noCargado
+          ? 'bg-rose-100 text-rose-800'
+          : (row.ESTADO_GLOBETEK.toLowerCase() === 'activado'
+              ? 'bg-emerald-100 text-emerald-800'
+              : 'bg-amber-100 text-amber-800');
+
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-purple-50/70 transition';
+        tr.innerHTML = `
+          <td class="px-3 py-2 text-xs text-gray-600 whitespace-nowrap">${row.FECHA}</td>
+          <td class="px-3 py-2 font-mono text-xs font-semibold text-[#4B116F] whitespace-nowrap">${row.SKU}</td>
+          <td class="px-3 py-2 text-xs text-gray-800">${row.DESCRIPCION}</td>
+          <td class="px-3 py-2 font-mono text-xs font-semibold text-gray-800 whitespace-nowrap">${row.IMEI}</td>
+          <td class="px-3 py-2 font-mono text-xs text-gray-500 whitespace-nowrap">${row.TAC}</td>
+          <td class="px-3 py-2 text-xs font-bold text-[#781C9E] whitespace-nowrap">${row.MODALIDAD_VENTA}</td>
+          <td class="px-3 py-2 font-mono text-xs text-gray-700 whitespace-nowrap">${row.DOC_NBR}</td>
+          <td class="px-3 py-2 font-mono text-xs text-gray-700 whitespace-nowrap">${row.CUST_ORDER_ID}</td>
+          <td class="px-3 py-2 font-mono text-xs text-gray-700 whitespace-nowrap">${row.ORDER_ITEM_ID}</td>
+          <td class="px-3 py-2 font-mono text-xs text-gray-700 whitespace-nowrap">${row.SUBS_ID}</td>
+          <td class="px-3 py-2 text-xs whitespace-nowrap">
+            <span class="px-2 py-0.5 rounded-full font-bold text-[10px] ${origenBadge}">${row.ORIGEN_DATO}</span>
+          </td>
+          <td class="px-3 py-2 text-xs whitespace-nowrap">
+            <span class="px-2 py-0.5 rounded-full font-bold text-[10px] ${estadoBadge}">${row.ESTADO_GLOBETEK}</span>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById('v5TablaContador').textContent =
+        `Mostrando ${slice.length} de ${estadoV5.filtrados.length.toLocaleString('es-CL')} ventas filtradas`;
+      document.getElementById('v5InfoPagina').textContent = `Página ${estadoV5.pagina} de ${totalPaginas}`;
+      document.getElementById('v5BtnPrev').disabled = estadoV5.pagina <= 1;
+      document.getElementById('v5BtnNext').disabled = estadoV5.pagina >= totalPaginas;
+    }
+
+    function cambiarPaginaV5(delta) {
+      estadoV5.pagina += delta;
+      renderizarTablaV5();
+    }
+
+    function limpiarFiltrosV5() {
+      ['v5FiltroOrigen', 'v5FiltroEstadoGlobetek', 'v5FiltroModalidad',
+       'v5FiltroSKU', 'v5FiltroDesc', 'v5FiltroImei', 'v5FiltroTac',
+       'v5FiltroDocNbr', 'v5FiltroCustOrder', 'v5FiltroOrderItem', 'v5FiltroSubsId'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      aplicarFiltrosV5();
+    }
+
+    function exportarCSVV5() {
+      const headers = ['FECHA', 'SKU', 'DESCRIPCION', 'IMEI', 'TAC', 'MODALIDAD_VENTA', 'DOC_NBR', 'CUST_ORDER_ID', 'ORDER_ITEM_ID', 'SUBS_ID', 'ORIGEN_DATO', 'ESTADO_GLOBETEK'];
+      const filas = [headers.join(',')];
+      estadoV5.filtrados.forEach(r => {
+        filas.push(headers.map(h => `"${String(r[h] || '').replace(/"/g, '""')}"`).join(','));
+      });
+      descargarBlobCSV(filas, 'Ventas_Globetek_Cruce');
+    }
+
     // ==================== UTILIDADES COMPARTIDAS ====================
     function poblarSelect(id, opciones) {
       const sel = document.getElementById(id);
@@ -1193,6 +1600,15 @@
     });
     ['v4FiltroSKU', 'v4FiltroDesc', 'v4FiltroImei'].forEach(id => {
       document.getElementById(id).addEventListener('input', aplicarFiltrosV4);
+    });
+
+    // Listeners Vista 5 (Ventas)
+    ['v5FiltroOrigen', 'v5FiltroEstadoGlobetek', 'v5FiltroModalidad'].forEach(id => {
+      document.getElementById(id).addEventListener('change', aplicarFiltrosV5);
+    });
+    ['v5FiltroSKU', 'v5FiltroDesc', 'v5FiltroImei', 'v5FiltroTac',
+     'v5FiltroDocNbr', 'v5FiltroCustOrder', 'v5FiltroOrderItem', 'v5FiltroSubsId'].forEach(id => {
+      document.getElementById(id).addEventListener('input', aplicarFiltrosV5);
     });
 
     window.addEventListener('DOMContentLoaded', cargarDatos);
