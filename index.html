@@ -644,12 +644,10 @@
             <h2 class="text-sm font-bold uppercase tracking-wider text-[#4B116F] flex items-center gap-2">
               <span>🔍</span> Filtros Dinámicos de Ventas (Cruce ZSMART / DWH)
             </h2>
-            <!-- Etiqueta Fecha y Hora de Ventas -->
             <span class="inline-flex items-center gap-1.5 bg-[#4B116F] text-white text-xs font-bold px-3 py-1 rounded-full shadow-sm">
               <span>📅 Act. Ventas:</span>
               <span id="v5EtiquetaFechaVentas" class="text-[#FF85C8]">--/--/----</span>
             </span>
-            <!-- Etiqueta Fecha y Hora de Estado Globetek -->
             <span class="inline-flex items-center gap-1.5 bg-[#781C9E] text-white text-xs font-bold px-3 py-1 rounded-full shadow-sm">
               <span>🕒 Act. Estado Globetek:</span>
               <span id="v5EtiquetaFechaGlobetek" class="text-[#FF85C8]">--/--/----</span>
@@ -660,8 +658,14 @@
           </button>
         </div>
 
-        <!-- Filtros de todas las columnas excepto FECHA (11 filtros dinámicos) -->
+        <!-- Filtros de todas las columnas excepto FECHA ACTUALIZACIÓN (12 filtros dinámicos) -->
         <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 bg-purple-50/50 p-3 rounded-xl border border-purple-100">
+          <div>
+            <label class="block text-xs font-bold text-[#4B116F] mb-1">Fecha Venta</label>
+            <select id="v5FiltroFechaVenta" class="wom-input w-full bg-white border border-gray-300 rounded-lg px-2.5 py-1.5 text-sm">
+              <option value="">Todas las fechas</option>
+            </select>
+          </div>
           <div>
             <label class="block text-xs font-bold text-[#4B116F] mb-1">Origen Dato</label>
             <select id="v5FiltroOrigen" class="wom-input w-full bg-white border border-gray-300 rounded-lg px-2.5 py-1.5 text-sm">
@@ -704,8 +708,8 @@
             <datalist id="v5ListTac"></datalist>
           </div>
           <div>
-            <label class="block text-xs font-bold text-gray-600 mb-1">DOC_NBR (RUT)</label>
-            <input type="text" id="v5FiltroDocNbr" placeholder="Ej: 18252653-7..."
+            <label class="block text-xs font-bold text-gray-600 mb-1">DOC_NBR</label>
+            <input type="text" id="v5FiltroDocNbr" placeholder="Buscar documento..."
                    class="wom-input w-full bg-white border border-gray-300 rounded-lg px-2.5 py-1.5 text-sm font-mono" />
           </div>
           <div>
@@ -726,8 +730,7 @@
         </div>
       </section>
 
-      <!-- Tarjetas de Indicadores Dinámicos Vista 5:
-           Total Ventas (IMEIs únicos) + Cargadas Globetek + No Cargadas Globetek + Desglose por Modalidad de Venta -->
+      <!-- Tarjetas de Indicadores Dinámicos Vista 5 -->
       <section id="v5ContenedorKPIs" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4"></section>
 
       <!-- Gráfico Total de Ventas por SKU -->
@@ -756,7 +759,8 @@
           <table class="min-w-full divide-y divide-gray-200 text-sm">
             <thead class="bg-[#4B116F] text-white sticky top-0 z-10">
               <tr>
-                <th class="px-3 py-3 text-left text-xs font-bold uppercase">Fecha</th>
+                <th class="px-3 py-3 text-left text-xs font-bold uppercase">Fecha Actualización</th>
+                <th class="px-3 py-3 text-left text-xs font-bold uppercase">Fecha Venta</th>
                 <th class="px-3 py-3 text-left text-xs font-bold uppercase">SKU</th>
                 <th class="px-3 py-3 text-left text-xs font-bold uppercase">Descripción</th>
                 <th class="px-3 py-3 text-left text-xs font-bold uppercase">IMEI</th>
@@ -948,6 +952,8 @@
         document.getElementById('v5EtiquetaFechaGlobetek').textContent = ventasData.fechaActualizacionGlobetek || 'Sin fecha';
         estadoV5.originales = (ventasData.registros || []).map(r => ({
           ...r,
+          FECHA_ACTUALIZACION: r.FECHA_ACTUALIZACION || r.FECHA || '',
+          FECHA_VENTA: r.FECHA_VENTA || '',
           IMEI: String(r.IMEI || '').trim(),
           TAC: r.TAC || String(r.IMEI || '').trim().slice(0, 8)
         }));
@@ -1312,19 +1318,21 @@
 
     // ==================== LÓGICA VISTA 5 (VENTAS) ====================
     function aplicarFiltrosV5() {
-      const fOrigen    = document.getElementById('v5FiltroOrigen').value;
-      const fEstGlob   = document.getElementById('v5FiltroEstadoGlobetek').value;
-      const fModalidad = document.getElementById('v5FiltroModalidad').value;
-      const fSKU       = document.getElementById('v5FiltroSKU').value.trim().toLowerCase();
-      const fDesc      = document.getElementById('v5FiltroDesc').value.trim().toLowerCase();
-      const fImei      = document.getElementById('v5FiltroImei').value.trim().toLowerCase();
-      const fTac       = document.getElementById('v5FiltroTac').value.trim().toLowerCase();
-      const fDocNbr    = document.getElementById('v5FiltroDocNbr').value.trim().toLowerCase();
-      const fCustOrder = document.getElementById('v5FiltroCustOrder').value.trim().toLowerCase();
-      const fOrderItem = document.getElementById('v5FiltroOrderItem').value.trim().toLowerCase();
-      const fSubsId    = document.getElementById('v5FiltroSubsId').value.trim().toLowerCase();
+      const fFechaVenta = document.getElementById('v5FiltroFechaVenta').value;
+      const fOrigen     = document.getElementById('v5FiltroOrigen').value;
+      const fEstGlob    = document.getElementById('v5FiltroEstadoGlobetek').value;
+      const fModalidad  = document.getElementById('v5FiltroModalidad').value;
+      const fSKU        = document.getElementById('v5FiltroSKU').value.trim().toLowerCase();
+      const fDesc       = document.getElementById('v5FiltroDesc').value.trim().toLowerCase();
+      const fImei       = document.getElementById('v5FiltroImei').value.trim().toLowerCase();
+      const fTac        = document.getElementById('v5FiltroTac').value.trim().toLowerCase();
+      const fDocNbr     = document.getElementById('v5FiltroDocNbr').value.trim().toLowerCase();
+      const fCustOrder  = document.getElementById('v5FiltroCustOrder').value.trim().toLowerCase();
+      const fOrderItem  = document.getElementById('v5FiltroOrderItem').value.trim().toLowerCase();
+      const fSubsId     = document.getElementById('v5FiltroSubsId').value.trim().toLowerCase();
 
       estadoV5.filtrados = estadoV5.originales.filter(item => {
+        if (fFechaVenta && item.FECHA_VENTA !== fFechaVenta) return false;
         if (fOrigen && item.ORIGEN_DATO !== fOrigen) return false;
         if (fEstGlob && item.ESTADO_GLOBETEK !== fEstGlob) return false;
         if (fModalidad && item.MODALIDAD_VENTA !== fModalidad) return false;
@@ -1350,6 +1358,7 @@
 
     function actualizarOpcionesDinamicasV5() {
       const flt = estadoV5.filtrados;
+      poblarSelect('v5FiltroFechaVenta', [...new Set(flt.map(d => d.FECHA_VENTA).filter(Boolean))]);
       poblarSelect('v5FiltroOrigen', [...new Set(flt.map(d => d.ORIGEN_DATO).filter(Boolean))].sort());
       poblarSelect('v5FiltroEstadoGlobetek', [...new Set(flt.map(d => d.ESTADO_GLOBETEK).filter(Boolean))].sort());
       poblarSelect('v5FiltroModalidad', [...new Set(flt.map(d => d.MODALIDAD_VENTA).filter(Boolean))].sort());
@@ -1409,7 +1418,6 @@
         </div>
       `;
 
-      // Agregar tarjeta por cada MODALIDAD_VENTA presente
       const modalidadesOrdenadas = Object.entries(imeisPorModalidad)
         .map(([mod, setM]) => [mod, setM.size])
         .sort((a, b) => b[1] - a[1]);
@@ -1441,7 +1449,7 @@
       const skusOrdenados = Object.entries(conteoSKU)
         .map(([label, setI]) => [label, setI.size])
         .sort((a, b) => b[1] - a[1])
-        .slice(0, 25); // Mostrar hasta los 25 principales SKUs para legibilidad
+        .slice(0, 25);
 
       if (estadoV5.chartSKU) estadoV5.chartSKU.destroy();
       estadoV5.chartSKU = new Chart(document.getElementById('v5ChartSKU'), {
@@ -1483,12 +1491,10 @@
       const slice = estadoV5.filtrados.slice(inicio, inicio + filasPorPagina);
 
       slice.forEach(row => {
-        // Color badge para Origen Dato
         let origenBadge = 'bg-purple-100 text-[#4B116F]';
         if (row.ORIGEN_DATO === 'AMBOS') origenBadge = 'bg-emerald-100 text-emerald-800';
         else if (row.ORIGEN_DATO === 'DWH') origenBadge = 'bg-sky-100 text-sky-800';
 
-        // Color badge para Estado Globetek
         const noCargado = row.ESTADO_GLOBETEK === 'No Cargado en Globetek';
         const estadoBadge = noCargado
           ? 'bg-rose-100 text-rose-800'
@@ -1499,7 +1505,8 @@
         const tr = document.createElement('tr');
         tr.className = 'hover:bg-purple-50/70 transition';
         tr.innerHTML = `
-          <td class="px-3 py-2 text-xs text-gray-600 whitespace-nowrap">${row.FECHA}</td>
+          <td class="px-3 py-2 text-xs text-gray-600 whitespace-nowrap">${row.FECHA_ACTUALIZACION}</td>
+          <td class="px-3 py-2 text-xs font-medium text-gray-700 whitespace-nowrap">${row.FECHA_VENTA}</td>
           <td class="px-3 py-2 font-mono text-xs font-semibold text-[#4B116F] whitespace-nowrap">${row.SKU}</td>
           <td class="px-3 py-2 text-xs text-gray-800">${row.DESCRIPCION}</td>
           <td class="px-3 py-2 font-mono text-xs font-semibold text-gray-800 whitespace-nowrap">${row.IMEI}</td>
@@ -1532,7 +1539,7 @@
     }
 
     function limpiarFiltrosV5() {
-      ['v5FiltroOrigen', 'v5FiltroEstadoGlobetek', 'v5FiltroModalidad',
+      ['v5FiltroFechaVenta', 'v5FiltroOrigen', 'v5FiltroEstadoGlobetek', 'v5FiltroModalidad',
        'v5FiltroSKU', 'v5FiltroDesc', 'v5FiltroImei', 'v5FiltroTac',
        'v5FiltroDocNbr', 'v5FiltroCustOrder', 'v5FiltroOrderItem', 'v5FiltroSubsId'].forEach(id => {
         document.getElementById(id).value = '';
@@ -1541,10 +1548,11 @@
     }
 
     function exportarCSVV5() {
-      const headers = ['FECHA', 'SKU', 'DESCRIPCION', 'IMEI', 'TAC', 'MODALIDAD_VENTA', 'DOC_NBR', 'CUST_ORDER_ID', 'ORDER_ITEM_ID', 'SUBS_ID', 'ORIGEN_DATO', 'ESTADO_GLOBETEK'];
+      const headers = ['FECHA ACTUALIZACION', 'FECHA VENTA', 'SKU', 'DESCRIPCION', 'IMEI', 'TAC', 'MODALIDAD_VENTA', 'DOC_NBR', 'CUST_ORDER_ID', 'ORDER_ITEM_ID', 'SUBS_ID', 'ORIGEN_DATO', 'ESTADO_GLOBETEK'];
       const filas = [headers.join(',')];
       estadoV5.filtrados.forEach(r => {
-        filas.push(headers.map(h => `"${String(r[h] || '').replace(/"/g, '""')}"`).join(','));
+        const vals = [r.FECHA_ACTUALIZACION, r.FECHA_VENTA, r.SKU, r.DESCRIPCION, r.IMEI, r.TAC, r.MODALIDAD_VENTA, r.DOC_NBR, r.CUST_ORDER_ID, r.ORDER_ITEM_ID, r.SUBS_ID, r.ORIGEN_DATO, r.ESTADO_GLOBETEK];
+        filas.push(vals.map(val => `"${String(val || '').replace(/"/g, '""')}"`).join(','));
       });
       descargarBlobCSV(filas, 'Ventas_Globetek_Cruce');
     }
@@ -1603,7 +1611,7 @@
     });
 
     // Listeners Vista 5 (Ventas)
-    ['v5FiltroOrigen', 'v5FiltroEstadoGlobetek', 'v5FiltroModalidad'].forEach(id => {
+    ['v5FiltroFechaVenta', 'v5FiltroOrigen', 'v5FiltroEstadoGlobetek', 'v5FiltroModalidad'].forEach(id => {
       document.getElementById(id).addEventListener('change', aplicarFiltrosV5);
     });
     ['v5FiltroSKU', 'v5FiltroDesc', 'v5FiltroImei', 'v5FiltroTac',
