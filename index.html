@@ -165,6 +165,15 @@
     let vistaActualId = 'cargaGlobetek';
     let chartsActivos = [];
 
+    function limpiarTextoSinSimbolos(val) {
+      if (val === null || val === undefined) return '';
+      return String(val)
+        .replace(/\uFFFD/g, '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim();
+    }
+
     function formatearSKU(val) {
       if (val === null || val === undefined) return '';
       const s = String(val).trim().replace(/^'+/, '');
@@ -231,6 +240,8 @@
           const regs = (bloque.registros || []).map(r => {
             const copia = { ...r };
             if ('SKU' in copia) copia.SKU = formatearSKU(copia.SKU);
+            if ('Respuesta_Sin_Procesar' in copia) copia.Respuesta_Sin_Procesar = limpiarTextoSinSimbolos(copia.Respuesta_Sin_Procesar);
+            if ('Estado' in copia) copia.Estado = limpiarTextoSinSimbolos(copia.Estado);
             copia.IMEI = String(copia.IMEI || '').trim();
             copia.TAC = copia.TAC || copia.IMEI.slice(0, 8);
 
@@ -293,7 +304,6 @@
       renderizarVistaActual();
     }
 
-    // === FILTRADO COMBINADO: SEGMENTADORES MULTISELECCIÓN + TEXTO DIRECTO IMEI ===
     function obtenerFiltrados(vistaId, excluirCampo = null) {
       const orig = datosGlobales[vistaId]?.originales || [];
       const fMap = filtrosActivos[vistaId] || {};
@@ -362,7 +372,6 @@
       });
     }
 
-    // Actualiza KPIs, gráficos y tabla sin perder el foco del input de IMEI
     function actualizarResultadosDinamicos(vistaId) {
       const cfg = CONFIG_VISTAS.find(c => c.id === vistaId);
       const dataObj = datosGlobales[vistaId];
@@ -385,7 +394,9 @@
       const tbody = document.getElementById('tablaCuerpo');
       if (tbody) {
         tbody.innerHTML = slice.map(r => `<tr class="hover:bg-purple-50/60 transition">` + cfg.columnas.map(c => {
-          const val = c === 'SKU' ? formatearSKU(r[c]) : (r[c] ?? '');
+          let val = r[c] ?? '';
+          if (c === 'SKU') val = formatearSKU(val);
+          else if (c === 'Respuesta_Sin_Procesar') val = limpiarTextoSinSimbolos(val);
           const cls = (c === 'SKU' || c === 'IMEI' || c === 'TAC') ? 'font-mono text-[#4B116F] font-semibold' : 'text-gray-700';
           return `<td class="px-3 py-2 text-xs whitespace-nowrap ${cls}">${val}</td>`;
         }).join('') + `</tr>`).join('');
@@ -403,7 +414,6 @@
       if (btnNext) btnNext.disabled = pag >= totalPags;
     }
 
-    // === RENDERIZADO PRINCIPAL ===
     function renderizarVistaActual() {
       const cfg = CONFIG_VISTAS.find(c => c.id === vistaActualId);
       const dataObj = datosGlobales[vistaActualId];
@@ -428,7 +438,6 @@
         badgesHtml += ` <span class="bg-purple-100 text-[#4B116F] text-xs font-semibold px-2.5 py-1 rounded-full">${cfg.badgeTexto}</span>`;
       }
 
-      // Filtros: IMEI como cuadro de texto directo + resto como segmentadores multiselección
       const filtrosHtml = cfg.filtros.map(campo => {
         if (campo === 'IMEI') {
           const valImei = (imeiBusqueda[cfg.id] || '').replace(/"/g, '&quot;');
