@@ -86,7 +86,6 @@
       '09': 'Septiembre', '10': 'Octubre', '11': 'Noviembre', '12': 'Diciembre'
     };
 
-    // === DEFINICIÓN DE LAS 8 VISTAS EN EL ORDEN EXACTO SOLICITADO ===
     const CONFIG_VISTAS = [
       {
         id: 'cargaGlobetek', label: '1. Stock ORACLE Homologado', tipo: 'estandar',
@@ -111,8 +110,8 @@
       {
         id: 'equiposErrorCarga', label: '4. Equipos con Error de Carga', tipo: 'estandar',
         tieneGraficos: true, botonMasivo: false,
-        columnas: ['SKU', 'DESCRIPCION', 'MARCA', 'TIPO_ORG', 'ORG', 'SUBINVENTARIO', 'IMEI', 'TAC', 'Fecha_Carga'],
-        filtros: ['anio', 'mes', 'semana', 'fecha', 'TIPO_ORG', 'ORG', 'MARCA', 'SKU', 'DESCRIPCION', 'IMEI']
+        columnas: ['SKU', 'DESCRIPCION', 'MARCA', 'TIPO_ORG', 'ORG', 'SUBINVENTARIO', 'IMEI', 'TAC', 'Fecha_Carga', 'Estado', 'Codigo_Respuesta', 'Respuesta_Sin_Procesar'],
+        filtros: ['anio', 'mes', 'semana', 'fecha', 'TIPO_ORG', 'ORG', 'MARCA', 'SKU', 'DESCRIPCION', 'Estado', 'Codigo_Respuesta', 'IMEI']
       },
       {
         id: 'equiposParaCargar', label: '5. Equipos para cargar', tipo: 'estandar',
@@ -147,18 +146,25 @@
       multiEstadoLabel: 'Equipos > 1 Estado',
       TIPO_ORG: 'Tipo de ORG', ORG: 'ORG', MARCA: 'Marca', SKU: 'SKU', DESCRIPCION: 'Descripción',
       IMEI: 'IMEI', TAC: 'TAC', Estado: 'Estado',
+      Codigo_Respuesta: 'Código de respuesta',
+      Respuesta_Sin_Procesar: 'Respuesta sin procesar',
       FECHA_VENTA: 'Fecha Venta', FECHA_CARGA: 'FECHA_CARGA',
       ORIGEN_DATO: 'Origen Dato', ESTADO_GLOBETEK: 'Estado Globetek', MODALIDAD_VENTA: 'Modalidad Venta',
       DOC_NBR: 'DOC_NBR', CUST_ORDER_ID: 'CUST_ORDER_ID', ORDER_ITEM_ID: 'ORDER_ITEM_ID', SUBS_ID: 'SUBS_ID'
     };
 
+    const ETIQUETAS_COLUMNA = {
+      Codigo_Respuesta: 'Código de respuesta',
+      Respuesta_Sin_Procesar: 'Respuesta sin procesar'
+    };
+
     const datosGlobales = {};
     const filtrosActivos = {}; // { vistaId: { campo: Set([...]) } }
+    const imeiBusqueda = {};   // { vistaId: 'texto' }
     const paginasActuales = {};
     let vistaActualId = 'cargaGlobetek';
     let chartsActivos = [];
 
-    // === FORMATEO SKU A TEXTO 001.002.0212 ===
     function formatearSKU(val) {
       if (val === null || val === undefined) return '';
       const s = String(val).trim().replace(/^'+/, '');
@@ -209,7 +215,6 @@
       window.recibirDatosGlobetek = function(payload) {
         clearTimeout(window.timerCarga);
 
-        // Pre-cálculo multi-estado para Vista 6
         const estRegsRaw = (payload.estadoEquipos && payload.estadoEquipos.registros) || [];
         const estadosPorImei = {};
         estRegsRaw.forEach(r => {
@@ -249,6 +254,7 @@
 
           datosGlobales[cfg.id] = { meta: bloque, originales: regs, filtrados: regs };
           if (!filtrosActivos[cfg.id]) filtrosActivos[cfg.id] = {};
+          if (imeiBusqueda[cfg.id] === undefined) imeiBusqueda[cfg.id] = '';
           paginasActuales[cfg.id] = 1;
         });
 
@@ -287,13 +293,18 @@
       renderizarVistaActual();
     }
 
-    // === SEGMENTADORES DE DATOS MULTISELECCIÓN ===
+    // === FILTRADO COMBINADO: SEGMENTADORES MULTISELECCIÓN + TEXTO DIRECTO IMEI ===
     function obtenerFiltrados(vistaId, excluirCampo = null) {
       const orig = datosGlobales[vistaId]?.originales || [];
       const fMap = filtrosActivos[vistaId] || {};
+      const qImei = (imeiBusqueda[vistaId] || '').trim().toLowerCase();
+
       return orig.filter(row => {
+        if (excluirCampo !== 'IMEI' && qImei) {
+          if (!String(row.IMEI || '').toLowerCase().includes(qImei)) return false;
+        }
         for (const [campo, setVals] of Object.entries(fMap)) {
-          if (campo === excluirCampo) continue;
+          if (campo === excluirCampo || campo === 'IMEI') continue;
           if (setVals && setVals.size > 0) {
             const val = String(row[campo] ?? '').trim();
             if (!setVals.has(val)) return false;
@@ -301,6 +312,12 @@
         }
         return true;
       });
+    }
+
+    function actualizarBusquedaImei(vistaId, valor) {
+      imeiBusqueda[vistaId] = valor;
+      paginasActuales[vistaId] = 1;
+      actualizarResultadosDinamicos(vistaId);
     }
 
     function toggleDropdown(campo) {
@@ -333,6 +350,7 @@
 
     function limpiarTodosFiltros(vistaId) {
       filtrosActivos[vistaId] = {};
+      imeiBusqueda[vistaId] = '';
       paginasActuales[vistaId] = 1;
       renderizarVistaActual();
     }
@@ -342,6 +360,47 @@
       document.querySelectorAll(`#ms-list-${campo} label`).forEach(lbl => {
         lbl.style.display = lbl.dataset.val.toLowerCase().includes(q) ? 'flex' : 'none';
       });
+    }
+
+    // Actualiza KPIs, gráficos y tabla sin perder el foco del input de IMEI
+    function actualizarResultadosDinamicos(vistaId) {
+      const cfg = CONFIG_VISTAS.find(c => c.id === vistaId);
+      const dataObj = datosGlobales[vistaId];
+      if (!cfg || !dataObj) return;
+      const filtrados = obtenerFiltrados(cfg.id);
+      dataObj.filtrados = filtrados;
+
+      const kpiBox = document.getElementById('kpiSection');
+      if (kpiBox) kpiBox.innerHTML = construirKPIs(cfg, filtrados);
+
+      if (cfg.tieneGraficos) dibujarGraficos(cfg, filtrados);
+      renderizarSoloTabla(cfg, filtrados);
+    }
+
+    function renderizarSoloTabla(cfg, filtrados) {
+      const pag = paginasActuales[cfg.id] || 1;
+      const totalPags = Math.max(1, Math.ceil(filtrados.length / FILAS_POR_PAGINA));
+      const slice = filtrados.slice((pag - 1) * FILAS_POR_PAGINA, pag * FILAS_POR_PAGINA);
+
+      const tbody = document.getElementById('tablaCuerpo');
+      if (tbody) {
+        tbody.innerHTML = slice.map(r => `<tr class="hover:bg-purple-50/60 transition">` + cfg.columnas.map(c => {
+          const val = c === 'SKU' ? formatearSKU(r[c]) : (r[c] ?? '');
+          const cls = (c === 'SKU' || c === 'IMEI' || c === 'TAC') ? 'font-mono text-[#4B116F] font-semibold' : 'text-gray-700';
+          return `<td class="px-3 py-2 text-xs whitespace-nowrap ${cls}">${val}</td>`;
+        }).join('') + `</tr>`).join('');
+      }
+
+      const cont = document.getElementById('tablaContador');
+      if (cont) cont.textContent = `Mostrando ${slice.length} de ${filtrados.length.toLocaleString('es-CL')} registros filtrados`;
+
+      const pagInfo = document.getElementById('infoPagina');
+      if (pagInfo) pagInfo.textContent = `Página ${pag} de ${totalPags}`;
+
+      const btnPrev = document.getElementById('btnPrev');
+      const btnNext = document.getElementById('btnNext');
+      if (btnPrev) btnPrev.disabled = pag <= 1;
+      if (btnNext) btnNext.disabled = pag >= totalPags;
     }
 
     // === RENDERIZADO PRINCIPAL ===
@@ -369,8 +428,18 @@
         badgesHtml += ` <span class="bg-purple-100 text-[#4B116F] text-xs font-semibold px-2.5 py-1 rounded-full">${cfg.badgeTexto}</span>`;
       }
 
-      // Segmentadores multiselección
+      // Filtros: IMEI como cuadro de texto directo + resto como segmentadores multiselección
       const filtrosHtml = cfg.filtros.map(campo => {
+        if (campo === 'IMEI') {
+          const valImei = (imeiBusqueda[cfg.id] || '').replace(/"/g, '&quot;');
+          return `<div>
+            <label class="block text-[11px] font-bold text-[#4B116F] mb-1">IMEI (búsqueda directa)</label>
+            <input type="text" value="${valImei}" placeholder="Escribir o pegar IMEI..."
+              oninput="actualizarBusquedaImei('${cfg.id}', this.value)"
+              class="w-full bg-white border ${valImei ? 'border-[#E6007E] ring-1 ring-[#E6007E]/30' : 'border-gray-300'} rounded-lg px-2.5 py-1.5 text-xs font-mono focus:outline-none focus:border-[#E6007E]" />
+          </div>`;
+        }
+
         const seleccionados = filtrosActivos[cfg.id][campo] || new Set();
         const baseParaOpciones = obtenerFiltrados(cfg.id, campo);
         const opciones = [...new Set(baseParaOpciones.map(r => String(r[campo] ?? '').trim()).filter(Boolean))].sort();
@@ -409,8 +478,6 @@
         </div>`;
       }).join('');
 
-      const kpisHtml = construirKPIs(cfg, filtrados);
-
       let graficosHtml = '';
       if (cfg.tieneGraficos) {
         if (cfg.tipo === 'ventas' || cfg.tipo === 'desaprovisionados') {
@@ -432,17 +499,7 @@
         }
       }
 
-      const pag = paginasActuales[cfg.id] || 1;
-      const totalPags = Math.max(1, Math.ceil(filtrados.length / FILAS_POR_PAGINA));
-      const slice = filtrados.slice((pag - 1) * FILAS_POR_PAGINA, pag * FILAS_POR_PAGINA);
-
-      const ths = cfg.columnas.map(c => `<th class="px-3 py-2.5 text-left text-[11px] font-bold uppercase whitespace-nowrap">${c}</th>`).join('');
-      const trs = slice.map(r => `<tr class="hover:bg-purple-50/60 transition">` + cfg.columnas.map(c => {
-        const val = c === 'SKU' ? formatearSKU(r[c]) : (r[c] ?? '');
-        const cls = (c === 'SKU' || c === 'IMEI' || c === 'TAC') ? 'font-mono text-[#4B116F] font-semibold' : 'text-gray-700';
-        return `<td class="px-3 py-2 text-xs whitespace-nowrap ${cls}">${val}</td>`;
-      }).join('') + `</tr>`).join('');
-
+      const ths = cfg.columnas.map(c => `<th class="px-3 py-2.5 text-left text-[11px] font-bold uppercase whitespace-nowrap">${ETIQUETAS_COLUMNA[c] || c}</th>`).join('');
       const btnMasivoHtml = cfg.botonMasivo
         ? `<button onclick="exportarMasivoGlobetek('${cfg.id}')" class="bg-[#E6007E] hover:bg-[#b80064] text-white text-xs font-semibold px-4 py-2 rounded-lg transition shadow-sm">
             ⬇ Descarga Masivo Globetek (.csv)
@@ -463,7 +520,7 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">${filtrosHtml}</div>
         </section>
 
-        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">${kpisHtml}</section>
+        <section id="kpiSection" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">${construirKPIs(cfg, filtrados)}</section>
 
         ${graficosHtml}
 
@@ -471,7 +528,7 @@
           <div class="p-4 bg-white border-b border-gray-100 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 class="text-sm font-bold text-[#4B116F]">Detalle — ${cfg.label}</h3>
-              <p class="text-xs text-gray-500">Mostrando ${slice.length} de ${filtrados.length.toLocaleString('es-CL')} registros filtrados</p>
+              <p id="tablaContador" class="text-xs text-gray-500">Mostrando 0 registros</p>
             </div>
             <div class="flex flex-wrap gap-2">
               ${btnMasivoHtml}
@@ -483,19 +540,20 @@
           <div class="overflow-x-auto max-h-[520px]">
             <table class="min-w-full divide-y divide-gray-200 text-sm">
               <thead class="bg-[#4B116F] text-white sticky top-0 z-10"><tr>${ths}</tr></thead>
-              <tbody class="bg-white divide-y divide-gray-100">${trs}</tbody>
+              <tbody id="tablaCuerpo" class="bg-white divide-y divide-gray-100"></tbody>
             </table>
           </div>
           <div class="p-3 bg-gray-50 border-t border-gray-200 flex items-center justify-between text-xs text-gray-600">
-            <span>Página ${pag} de ${totalPags}</span>
+            <span id="infoPagina">Página 1 de 1</span>
             <div class="flex gap-2">
-              <button onclick="cambiarPagina('${cfg.id}', -1)" ${pag <= 1 ? 'disabled' : ''} class="px-3 py-1 bg-white border rounded hover:bg-purple-50 disabled:opacity-40">Anterior</button>
-              <button onclick="cambiarPagina('${cfg.id}', 1)" ${pag >= totalPags ? 'disabled' : ''} class="px-3 py-1 bg-white border rounded hover:bg-purple-50 disabled:opacity-40">Siguiente</button>
+              <button id="btnPrev" onclick="cambiarPagina('${cfg.id}', -1)" class="px-3 py-1 bg-white border rounded hover:bg-purple-50 disabled:opacity-40">Anterior</button>
+              <button id="btnNext" onclick="cambiarPagina('${cfg.id}', 1)" class="px-3 py-1 bg-white border rounded hover:bg-purple-50 disabled:opacity-40">Siguiente</button>
             </div>
           </div>
         </section>
       `;
 
+      renderizarSoloTabla(cfg, filtrados);
       if (cfg.tieneGraficos) dibujarGraficos(cfg, filtrados);
     }
 
@@ -586,13 +644,15 @@
 
     function cambiarPagina(vistaId, delta) {
       paginasActuales[vistaId] = (paginasActuales[vistaId] || 1) + delta;
-      renderizarVistaActual();
+      const cfg = CONFIG_VISTAS.find(c => c.id === vistaId);
+      renderizarSoloTabla(cfg, datosGlobales[vistaId]?.filtrados || []);
     }
 
     function exportarCSV(vistaId) {
       const cfg = CONFIG_VISTAS.find(c => c.id === vistaId);
       const filtrados = datosGlobales[vistaId]?.filtrados || [];
-      const filas = [cfg.columnas.join(',')];
+      const encabezados = cfg.columnas.map(c => ETIQUETAS_COLUMNA[c] || c);
+      const filas = [encabezados.join(',')];
       filtrados.forEach(r => {
         filas.push(cfg.columnas.map(c => {
           const val = c === 'SKU' ? formatearSKU(r[c]) : String(r[c] ?? '');
