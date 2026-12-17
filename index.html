@@ -177,6 +177,34 @@
         .trim();
     }
 
+    // Genera etiqueta tipo alerta (píldora con borde y fondo suave según estado)
+    function renderizarBadgeEstado(valor) {
+      const texto = String(valor || '').trim();
+      if (!texto) return '';
+
+      const norm = limpiarTextoSinSimbolos(texto).toLowerCase();
+      let estilos = 'bg-gray-100 text-gray-700 border-gray-300';
+
+      if (norm === 'activo' || norm === 'activado') {
+        // Verde estilo alerta positiva ("Activo" / "Activado")
+        estilos = 'bg-emerald-50 text-emerald-700 border-emerald-400';
+      } else if (norm.includes('pendiente')) {
+        // Azul suave estilo "Pendiente por activar" / "Pendiente Activación"
+        estilos = 'bg-blue-50 text-blue-700 border-blue-300';
+      } else if (norm.includes('no cargado') || norm.includes('bloquead') || norm.includes('error') || norm.includes('rechaz')) {
+        // Rojo/rosa para alertas críticas
+        estilos = 'bg-rose-50 text-rose-700 border-rose-300';
+      } else if (norm.includes('desbloque')) {
+        // Ámbar para estados en transición
+        estilos = 'bg-amber-50 text-amber-700 border-amber-300';
+      } else if (norm.includes('liberado')) {
+        // Morado corporativo para equipos liberados
+        estilos = 'bg-purple-50 text-purple-700 border-purple-300';
+      }
+
+      return `<span class="inline-flex items-center px-3 py-0.5 rounded-full text-[11px] font-semibold border ${estilos}">${texto}</span>`;
+    }
+
     function formatearSKU(val) {
       if (val === null || val === undefined) return '';
       const s = String(val).trim().replace(/^'+/, '');
@@ -314,7 +342,6 @@
       const fMap = filtrosActivos[vistaId] || {};
       const qImei = (excluirCampo !== 'IMEI') ? (imeiBusqueda[vistaId] || '').trim().toLowerCase() : '';
 
-      // Precalcular solo los filtros activos con valores seleccionados
       const filtrosActivosLista = [];
       for (const [campo, setVals] of Object.entries(fMap)) {
         if (campo !== excluirCampo && campo !== 'IMEI' && setVals && setVals.size > 0) {
@@ -346,7 +373,6 @@
       return resultado;
     }
 
-    // Debounce de 250 ms al escribir IMEI para evitar congelamientos
     function actualizarBusquedaImei(vistaId, valor) {
       imeiBusqueda[vistaId] = valor;
       clearTimeout(timerImei);
@@ -424,6 +450,12 @@
       if (tbody) {
         tbody.innerHTML = slice.map(r => `<tr class="hover:bg-purple-50/60 transition">` + cfg.columnas.map(c => {
           const val = r[c] ?? '';
+
+          // Formato de alerta tipo píldora en Estado (Hoja 6) y ESTADO_GLOBETEK (Hoja 7)
+          if ((cfg.id === 'estadoEquipos' && c === 'Estado') || (cfg.id === 'ventas' && c === 'ESTADO_GLOBETEK')) {
+            return `<td class="px-3 py-2 text-xs whitespace-nowrap">${renderizarBadgeEstado(val)}</td>`;
+          }
+
           const cls = (c === 'SKU' || c === 'IMEI' || c === 'TAC') ? 'font-mono text-[#4B116F] font-semibold' : 'text-gray-700';
           return `<td class="px-3 py-2 text-xs whitespace-nowrap ${cls}">${val}</td>`;
         }).join('') + `</tr>`).join('');
