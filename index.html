@@ -57,7 +57,7 @@
         </div>
       </div>
 
-      <!-- Navegación entre las 8 Vistas -->
+      <!-- Navegación entre las 9 Vistas -->
       <nav id="navTabs" class="flex flex-wrap items-center gap-1.5 bg-black/25 p-1.5 rounded-xl"></nav>
     </div>
   </header>
@@ -67,7 +67,7 @@
     <div id="statusBanner" class="wom-card p-4 flex items-center justify-between border-l-4 border-[#E6007E]">
       <div class="flex items-center gap-3">
         <div id="spinner" class="animate-spin rounded-full h-5 w-5 border-2 border-[#E6007E] border-t-transparent"></div>
-        <span id="statusText" class="text-sm font-medium text-[#4B116F]">Conectando con Google Drive y consolidando las 8 vistas...</span>
+        <span id="statusText" class="text-sm font-medium text-[#4B116F]">Conectando con Google Drive y consolidando las 9 vistas...</span>
       </div>
       <button onclick="cargarDatos()" class="text-xs font-semibold text-[#E6007E] hover:underline shrink-0 ml-4">↻ Actualizar datos</button>
     </div>
@@ -137,6 +137,23 @@
         tieneGraficos: true, botonMasivo: false,
         columnas: ['FECHA_CARGA', 'FECHA_VENTA', 'SKU', 'DESCRIPCION', 'IMEI', 'TAC', 'MODALIDAD_VENTA', 'DOC_NBR', 'CUST_ORDER_ID', 'ORDER_ITEM_ID', 'SUBS_ID'],
         filtros: ['FECHA_CARGA', 'SKU', 'DESCRIPCION', 'IMEI', 'TAC', 'DOC_NBR', 'CUST_ORDER_ID', 'ORDER_ITEM_ID', 'SUBS_ID']
+      },
+      {
+        id: 'alertaSstt', label: '9. Alerta Equipos en SSTT', tipo: 'alertaSstt',
+        tieneGraficos: false, botonMasivo: false,
+        badgeTexto: '✓ Cruce SSTT (IMEI ENTRADA) vs Ventas + Stock Homologado',
+        columnas: [
+          'FECHA_ACTUALIZACION', 'FECHA_VENTA', 'SKU', 'DESCRIPCION', 'IMEI', 'TAC',
+          'MODALIDAD_VENTA', 'DOC_NBR', 'CUST_ORDER_ID', 'ORDER_ITEM_ID', 'SUBS_ID',
+          'ORIGEN_DATO', 'ESTADO_GLOBETEK',
+          'IMEI_ENTRADA', 'IMEI_SALIDA', 'RESOLUCION_TECNICA',
+          'COINCIDENCIA_IMEI_SALIDA', 'STATUS_IMEI_SALIDA'
+        ],
+        filtros: [
+          'ESTADO_GLOBETEK', 'MODALIDAD_VENTA', 'RESOLUCION_TECNICA',
+          'COINCIDENCIA_IMEI_SALIDA', 'STATUS_IMEI_SALIDA',
+          'SKU', 'DESCRIPCION', 'IMEI', 'IMEI_SALIDA'
+        ]
       }
     ];
 
@@ -150,12 +167,21 @@
       Respuesta_Sin_Procesar: 'Respuesta sin procesar',
       FECHA_VENTA: 'Fecha Venta', FECHA_CARGA: 'FECHA_CARGA',
       ORIGEN_DATO: 'Origen Dato', ESTADO_GLOBETEK: 'Estado Globetek', MODALIDAD_VENTA: 'Modalidad Venta',
-      DOC_NBR: 'DOC_NBR', CUST_ORDER_ID: 'CUST_ORDER_ID', ORDER_ITEM_ID: 'ORDER_ITEM_ID', SUBS_ID: 'SUBS_ID'
+      DOC_NBR: 'DOC_NBR', CUST_ORDER_ID: 'CUST_ORDER_ID', ORDER_ITEM_ID: 'ORDER_ITEM_ID', SUBS_ID: 'SUBS_ID',
+      IMEI_ENTRADA: 'IMEI ENTRADA', IMEI_SALIDA: 'IMEI SALIDA',
+      RESOLUCION_TECNICA: 'Resolución Técnica',
+      COINCIDENCIA_IMEI_SALIDA: 'Coincidencia IMEI Salida',
+      STATUS_IMEI_SALIDA: 'Status IMEI Salida'
     };
 
     const ETIQUETAS_COLUMNA = {
       Codigo_Respuesta: 'Código de respuesta',
-      Respuesta_Sin_Procesar: 'Respuesta sin procesar'
+      Respuesta_Sin_Procesar: 'Respuesta sin procesar',
+      IMEI_ENTRADA: 'IMEI ENTRADA',
+      IMEI_SALIDA: 'IMEI SALIDA',
+      RESOLUCION_TECNICA: 'RESOLUCION TECNICA',
+      COINCIDENCIA_IMEI_SALIDA: 'COINCIDENCIA IMEI SALIDA',
+      STATUS_IMEI_SALIDA: 'STATUS IMEI SALIDA'
     };
 
     const datosGlobales = {};
@@ -177,7 +203,7 @@
         .trim();
     }
 
-    // Genera etiqueta tipo alerta (píldora con borde y fondo suave según estado)
+    // Etiqueta tipo alerta para Estado (Hoja 6) y ESTADO_GLOBETEK (Hojas 7 y 9)
     function renderizarBadgeEstado(valor) {
       const texto = String(valor || '').trim();
       if (!texto) return '';
@@ -186,22 +212,37 @@
       let estilos = 'bg-gray-100 text-gray-700 border-gray-300';
 
       if (norm === 'activo' || norm === 'activado') {
-        // Verde estilo alerta positiva ("Activo" / "Activado")
         estilos = 'bg-emerald-50 text-emerald-700 border-emerald-400';
       } else if (norm.includes('pendiente')) {
-        // Azul suave estilo "Pendiente por activar" / "Pendiente Activación"
         estilos = 'bg-blue-50 text-blue-700 border-blue-300';
       } else if (norm.includes('desbloque')) {
-        // Ámbar para estados en transición
         estilos = 'bg-amber-50 text-amber-700 border-amber-300';
       } else if (norm.includes('no cargado') || norm.includes('bloquead') || norm.includes('bloqueo') || norm.includes('error') || norm.includes('rechaz')) {
-        // Rojo/rosa para alertas críticas (incluye "Bloqueo completo")
         estilos = 'bg-rose-50 text-rose-700 border-rose-300';
       } else if (norm.includes('liberado')) {
-        // Morado corporativo para equipos liberados
         estilos = 'bg-purple-50 text-purple-700 border-purple-300';
       }
 
+      return `<span class="inline-flex items-center px-3 py-0.5 rounded-full text-[11px] font-semibold border ${estilos}">${texto}</span>`;
+    }
+
+    // Etiqueta tipo alerta para COINCIDENCIA IMEI SALIDA (SI = verde, NO = rojo/rosa)
+    function renderizarBadgeCoincidencia(valor) {
+      const texto = String(valor || '').trim().toUpperCase();
+      if (!texto) return '';
+      const estilos = texto === 'SI'
+        ? 'bg-emerald-50 text-emerald-700 border-emerald-400'
+        : 'bg-rose-50 text-rose-700 border-rose-300';
+      return `<span class="inline-flex items-center px-3 py-0.5 rounded-full text-[11px] font-bold border ${estilos}">${texto}</span>`;
+    }
+
+    // Etiqueta tipo alerta para STATUS IMEI SALIDA (En Stock = azul, Vendido/Proveedor = naranja)
+    function renderizarBadgeStatusSalida(valor) {
+      const texto = String(valor || '').trim();
+      if (!texto) return '';
+      const estilos = texto.toLowerCase() === 'en stock'
+        ? 'bg-blue-50 text-blue-700 border-blue-300'
+        : 'bg-orange-50 text-orange-700 border-orange-300';
       return `<span class="inline-flex items-center px-3 py-0.5 rounded-full text-[11px] font-semibold border ${estilos}">${texto}</span>`;
     }
 
@@ -248,7 +289,7 @@
 
     function cargarDatos() {
       document.getElementById('spinner').style.display = 'block';
-      document.getElementById('statusText').textContent = 'Conectando con Google Drive y consolidando las 8 vistas...';
+      document.getElementById('statusText').textContent = 'Conectando con Google Drive y consolidando las 9 vistas...';
       const old = document.getElementById('jsonpScript');
       if (old) old.remove();
 
@@ -273,6 +314,7 @@
             if ('SKU' in copia) copia.SKU = formatearSKU(copia.SKU);
             if ('Respuesta_Sin_Procesar' in copia) copia.Respuesta_Sin_Procesar = limpiarTextoSinSimbolos(copia.Respuesta_Sin_Procesar);
             if ('Estado' in copia) copia.Estado = limpiarTextoSinSimbolos(copia.Estado);
+            if ('RESOLUCION_TECNICA' in copia) copia.RESOLUCION_TECNICA = limpiarTextoSinSimbolos(copia.RESOLUCION_TECNICA);
             copia.IMEI = String(copia.IMEI || '').trim();
             copia._imeiLower = copia.IMEI.toLowerCase();
             copia.TAC = copia.TAC || copia.IMEI.slice(0, 8);
@@ -302,7 +344,7 @@
         });
 
         document.getElementById('spinner').style.display = 'none';
-        document.getElementById('statusText').innerHTML = `✅ <b>Conectado:</b> ${datosGlobales.cargaGlobetek.originales.length.toLocaleString('es-CL')} ORACLE | ${datosGlobales.stockSsttHomologado.originales.length.toLocaleString('es-CL')} SSTT | ${datosGlobales.equiposCargados.originales.length.toLocaleString('es-CL')} cargados | <b>${datosGlobales.equiposErrorCarga.originales.length.toLocaleString('es-CL')} errores</b> | <b>${datosGlobales.equiposParaCargar.originales.length.toLocaleString('es-CL')} para cargar</b> | ${datosGlobales.estadoEquipos.originales.length.toLocaleString('es-CL')} en estado | ${datosGlobales.ventas.originales.length.toLocaleString('es-CL')} ventas | ${datosGlobales.desaprovisionados.originales.length.toLocaleString('es-CL')} desaprovisionados.`;
+        document.getElementById('statusText').innerHTML = `✅ <b>Conectado:</b> ${datosGlobales.cargaGlobetek.originales.length.toLocaleString('es-CL')} ORACLE | ${datosGlobales.stockSsttHomologado.originales.length.toLocaleString('es-CL')} SSTT | ${datosGlobales.equiposCargados.originales.length.toLocaleString('es-CL')} cargados | ${datosGlobales.equiposErrorCarga.originales.length.toLocaleString('es-CL')} errores | <b>${datosGlobales.equiposParaCargar.originales.length.toLocaleString('es-CL')} para cargar</b> | ${datosGlobales.estadoEquipos.originales.length.toLocaleString('es-CL')} en estado | ${datosGlobales.ventas.originales.length.toLocaleString('es-CL')} ventas | ${datosGlobales.desaprovisionados.originales.length.toLocaleString('es-CL')} desaprov. | <b>${datosGlobales.alertaSstt.originales.length.toLocaleString('es-CL')} alertas SSTT</b>.`;
 
         renderizarTabs();
         renderizarVistaActual();
@@ -451,12 +493,22 @@
         tbody.innerHTML = slice.map(r => `<tr class="hover:bg-purple-50/60 transition">` + cfg.columnas.map(c => {
           const val = r[c] ?? '';
 
-          // Formato de alerta tipo píldora en Estado (Hoja 6) y ESTADO_GLOBETEK (Hoja 7)
-          if ((cfg.id === 'estadoEquipos' && c === 'Estado') || (cfg.id === 'ventas' && c === 'ESTADO_GLOBETEK')) {
+          // Badges de alerta en Estado (Hoja 6) y ESTADO_GLOBETEK (Hojas 7 y 9)
+          if ((cfg.id === 'estadoEquipos' && c === 'Estado') || ((cfg.id === 'ventas' || cfg.id === 'alertaSstt') && c === 'ESTADO_GLOBETEK')) {
             return `<td class="px-3 py-2 text-xs whitespace-nowrap">${renderizarBadgeEstado(val)}</td>`;
           }
+          // Badge SI (verde) / NO (rojo/rosa) para COINCIDENCIA IMEI SALIDA
+          if (c === 'COINCIDENCIA_IMEI_SALIDA') {
+            return `<td class="px-3 py-2 text-xs whitespace-nowrap">${renderizarBadgeCoincidencia(val)}</td>`;
+          }
+          // Badge En Stock (azul) / Vendido o Enviado por proveedor (naranja) para STATUS IMEI SALIDA
+          if (c === 'STATUS_IMEI_SALIDA') {
+            return `<td class="px-3 py-2 text-xs whitespace-nowrap">${renderizarBadgeStatusSalida(val)}</td>`;
+          }
 
-          const cls = (c === 'SKU' || c === 'IMEI' || c === 'TAC') ? 'font-mono text-[#4B116F] font-semibold' : 'text-gray-700';
+          const cls = (c === 'SKU' || c === 'IMEI' || c === 'TAC' || c === 'IMEI_ENTRADA' || c === 'IMEI_SALIDA')
+            ? 'font-mono text-[#4B116F] font-semibold'
+            : 'text-gray-700';
           return `<td class="px-3 py-2 text-xs whitespace-nowrap ${cls}">${val}</td>`;
         }).join('') + `</tr>`).join('');
       }
@@ -496,6 +548,8 @@
           <span class="bg-[#781C9E] text-white text-xs font-bold px-3 py-1 rounded-full">🕒 Estado Globetek: ${dataObj.meta.fechaActualizacionGlobetek || '--'}</span>`;
       } else if (cfg.id === 'desaprovisionados') {
         badgesHtml = `<span class="bg-[#4B116F] text-white text-xs font-bold px-3 py-1 rounded-full">📁 Archivos Consolidados: ${dataObj.meta.cantidadArchivos || 0}</span>`;
+      } else if (cfg.id === 'alertaSstt') {
+        badgesHtml = `<span class="bg-[#4B116F] text-white text-xs font-bold px-3 py-1 rounded-full">📅 Archivo SSTT: ${dataObj.meta.fechaArchivo || 'Sin fecha'}</span>`;
       } else if (dataObj.meta.fechaArchivo) {
         badgesHtml = `<span class="bg-[#4B116F] text-white text-xs font-bold px-3 py-1 rounded-full">📅 Fecha Archivo: ${dataObj.meta.fechaArchivo}</span>`;
       }
@@ -637,6 +691,38 @@
     }
 
     function construirKPIs(cfg, filtrados) {
+      if (cfg.tipo === 'alertaSstt') {
+        const total = filtrados.length;
+        let coincideSi = 0, coincideNo = 0, enStock = 0, vendidoProv = 0;
+        for (let i = 0; i < total; i++) {
+          const r = filtrados[i];
+          if (r.COINCIDENCIA_IMEI_SALIDA === 'SI') coincideSi++;
+          else coincideNo++;
+          if (r.STATUS_IMEI_SALIDA === 'En Stock') enStock++;
+          else vendidoProv++;
+        }
+        return `
+          <div class="wom-card p-5 border-t-4 border-[#4B116F]">
+            <p class="text-xs font-bold uppercase text-gray-400">Total Alertas SSTT</p>
+            <p class="text-3xl font-black text-[#4B116F] mt-1">${total.toLocaleString('es-CL')}</p>
+            <p class="text-[11px] text-gray-400 mt-1">Coincidencias con Ventas</p>
+          </div>
+          <div class="wom-card p-5 border-t-4 border-rose-500">
+            <p class="text-xs font-bold uppercase text-gray-400">Coincidencia IMEI Salida: NO</p>
+            <p class="text-3xl font-black text-rose-700 mt-1">${coincideNo.toLocaleString('es-CL')}</p>
+            <p class="text-[11px] font-semibold text-emerald-700 mt-1">SI: ${coincideSi.toLocaleString('es-CL')}</p>
+          </div>
+          <div class="wom-card p-5 border-t-4 border-blue-500">
+            <p class="text-xs font-bold uppercase text-gray-400">IMEI Salida: En Stock</p>
+            <p class="text-3xl font-black text-blue-700 mt-1">${enStock.toLocaleString('es-CL')}</p>
+            <p class="text-[11px] text-gray-400 mt-1">En ORACLE o SSTT Homologado</p>
+          </div>
+          <div class="wom-card p-5 border-t-4 border-orange-500">
+            <p class="text-xs font-bold uppercase text-gray-400">Vendido o Enviado por Proveedor</p>
+            <p class="text-3xl font-black text-orange-700 mt-1">${vendidoProv.toLocaleString('es-CL')}</p>
+            <p class="text-[11px] text-gray-400 mt-1">No figura en stock homologado</p>
+          </div>`;
+      }
       if (cfg.tipo === 'estado') {
         const setUnicos = new Set();
         const conteo = {};
