@@ -322,7 +322,7 @@
       window.timerCarga = setTimeout(() => {
         document.getElementById('spinner').style.display = 'none';
         document.getElementById('statusText').innerHTML = `⚠️ <b>Tiempo de espera agotado:</b> Verifica tu sesión <b>@wom.cl</b> y revisa el <a href="${APPS_SCRIPT_URL}" target="_blank" class="underline font-bold">enlace de Apps Script</a>.`;
-      }, 30000);
+      }, 120000);
 
       const script = document.createElement('script');
       script.id = 'jsonpScript';
