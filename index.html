@@ -20,6 +20,9 @@
     .wom-header {
       background: linear-gradient(135deg, #4B116F 0%, #781C9E 65%, #E6007E 100%);
     }
+    .wom-sidebar {
+      background: linear-gradient(180deg, #4B116F 0%, #370b54 100%);
+    }
     .wom-card {
       background: #FFFFFF;
       border-radius: 12px;
@@ -44,37 +47,51 @@
     ::-webkit-scrollbar-thumb:hover { background: #4B116F; }
   </style>
 </head>
-<body class="text-gray-800 antialiased">
+<body class="text-gray-800 antialiased min-h-screen flex flex-col">
 
   <!-- Barra Superior Corporativa WOM -->
-  <header class="wom-header text-white shadow-lg">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col xl:flex-row items-center justify-between gap-4">
+  <header class="wom-header text-white shadow-lg sticky top-0 z-40">
+    <div class="w-full px-4 sm:px-6 py-3.5 flex items-center justify-between gap-4">
       <div class="flex items-center gap-3 shrink-0">
         <div class="bg-white text-[#4B116F] font-black text-2xl px-3 py-1 rounded-lg tracking-tighter shadow">WOM</div>
         <div>
-          <h1 class="text-xl font-bold tracking-tight">Portal Operaciones Globetek</h1>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight leading-tight">Portal Operaciones Globetek</h1>
           <p class="text-xs text-purple-200">Gestión de Homologación, Cargas, Errores, Estado, Ventas y SSTT</p>
         </div>
       </div>
 
-      <!-- Navegación entre las 9 Vistas -->
-      <nav id="navTabs" class="flex flex-wrap items-center gap-1.5 bg-black/25 p-1.5 rounded-xl"></nav>
+      <button onclick="cargarDatos()" class="text-xs font-semibold bg-white/15 hover:bg-white/25 text-white px-3.5 py-2 rounded-lg transition shrink-0">
+        ↻ Actualizar datos
+      </button>
     </div>
   </header>
 
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-    <!-- Alerta de Estado de Carga -->
-    <div id="statusBanner" class="wom-card p-4 flex items-center justify-between border-l-4 border-[#E6007E]">
-      <div class="flex items-center gap-3">
-        <div id="spinner" class="animate-spin rounded-full h-5 w-5 border-2 border-[#E6007E] border-t-transparent"></div>
-        <span id="statusText" class="text-sm font-medium text-[#4B116F]">Conectando con Google Drive y consolidando las 9 vistas...</span>
+  <!-- Contenedor Principal con Menú Lateral Izquierdo -->
+  <div class="flex flex-1 flex-col md:flex-row">
+    <!-- Menú Lateral Izquierdo (Sidebar) -->
+    <aside class="wom-sidebar text-white w-full md:w-72 shrink-0 md:sticky md:top-[68px] md:h-[calc(100vh-68px)] overflow-y-auto shadow-xl">
+      <div class="p-4">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-purple-200/80 px-2.5 mb-2.5">
+          Vistas del Panel
+        </p>
+        <nav id="navTabs" class="flex flex-col gap-1.5"></nav>
       </div>
-      <button onclick="cargarDatos()" class="text-xs font-semibold text-[#E6007E] hover:underline shrink-0 ml-4">↻ Actualizar datos</button>
-    </div>
+    </aside>
 
-    <!-- Contenedor de la vista activa -->
-    <div id="vistaContenedor" class="space-y-6"></div>
-  </main>
+    <!-- Área de Contenido Derecho -->
+    <main class="flex-1 min-w-0 p-4 sm:p-6 space-y-6">
+      <!-- Alerta de Estado de Carga -->
+      <div id="statusBanner" class="wom-card p-4 flex items-center justify-between border-l-4 border-[#E6007E]">
+        <div class="flex items-center gap-3">
+          <div id="spinner" class="animate-spin rounded-full h-5 w-5 border-2 border-[#E6007E] border-t-transparent"></div>
+          <span id="statusText" class="text-sm font-medium text-[#4B116F]">Conectando con Google Drive y consolidando las vistas...</span>
+        </div>
+      </div>
+
+      <!-- Contenedor de la vista activa -->
+      <div id="vistaContenedor" class="space-y-6"></div>
+    </main>
+  </div>
 
   <script>
     const APPS_SCRIPT_URL = 'https://script.google.com/a/macros/wom.cl/s/AKfycbwcja0qQAlOQH3Bkk5oiX9lcukPBlwYsWFJBaea6Btnhn0VO4twJA042qrsHhSOR7ABiw/exec';
@@ -116,7 +133,7 @@
       {
         id: 'equiposParaCargar', label: '5. Equipos para cargar', tipo: 'estandar',
         tieneGraficos: true, botonMasivo: true,
-        badgeTexto: '✓ ORACLE + SSTT Homologados (sin cargados ni errores)',
+        badgeTexto: '✓ ORACLE + SSTT Homologados no cargados',
         columnas: ['SKU', 'DESCRIPCION', 'MARCA', 'TIPO_ORG', 'ORG', 'SUBINVENTARIO', 'IMEI', 'TAC', 'Fecha_Carga'],
         filtros: ['TIPO_ORG', 'ORG', 'MARCA', 'SKU', 'DESCRIPCION', 'IMEI']
       },
@@ -139,21 +156,10 @@
         filtros: ['FECHA_CARGA', 'SKU', 'DESCRIPCION', 'IMEI', 'TAC', 'DOC_NBR', 'CUST_ORDER_ID', 'ORDER_ITEM_ID', 'SUBS_ID']
       },
       {
-        id: 'alertaSstt', label: '9. Alerta Equipos en SSTT', tipo: 'alertaSstt',
-        tieneGraficos: false, botonMasivo: false,
-        badgeTexto: '✓ Cruce SSTT (IMEI ENTRADA) vs Ventas + Stock Homologado',
-        columnas: [
-          'FECHA_ACTUALIZACION', 'FECHA_VENTA', 'SKU', 'DESCRIPCION', 'IMEI', 'TAC',
-          'MODALIDAD_VENTA', 'DOC_NBR', 'CUST_ORDER_ID', 'ORDER_ITEM_ID', 'SUBS_ID',
-          'ORIGEN_DATO', 'ESTADO_GLOBETEK',
-          'IMEI_ENTRADA', 'IMEI_SALIDA', 'RESOLUCION_TECNICA',
-          'COINCIDENCIA_IMEI_SALIDA', 'STATUS_IMEI_SALIDA'
-        ],
-        filtros: [
-          'ESTADO_GLOBETEK', 'MODALIDAD_VENTA', 'RESOLUCION_TECNICA',
-          'COINCIDENCIA_IMEI_SALIDA', 'STATUS_IMEI_SALIDA',
-          'SKU', 'DESCRIPCION', 'IMEI', 'IMEI_SALIDA'
-        ]
+        id: 'alertaSstt', label: '9. Alerta Equipos en SSTT', tipo: 'estandar',
+        tieneGraficos: true, botonMasivo: false,
+        columnas: ['SKU', 'DESCRIPCION', 'MARCA', 'TIPO_ORG', 'ORG', 'SUBINVENTARIO', 'IMEI', 'TAC', 'Fecha_Carga'],
+        filtros: ['TIPO_ORG', 'ORG', 'MARCA', 'SKU', 'DESCRIPCION', 'IMEI']
       }
     ];
 
@@ -167,21 +173,12 @@
       Respuesta_Sin_Procesar: 'Respuesta sin procesar',
       FECHA_VENTA: 'Fecha Venta', FECHA_CARGA: 'FECHA_CARGA',
       ORIGEN_DATO: 'Origen Dato', ESTADO_GLOBETEK: 'Estado Globetek', MODALIDAD_VENTA: 'Modalidad Venta',
-      DOC_NBR: 'DOC_NBR', CUST_ORDER_ID: 'CUST_ORDER_ID', ORDER_ITEM_ID: 'ORDER_ITEM_ID', SUBS_ID: 'SUBS_ID',
-      IMEI_ENTRADA: 'IMEI ENTRADA', IMEI_SALIDA: 'IMEI SALIDA',
-      RESOLUCION_TECNICA: 'Resolución Técnica',
-      COINCIDENCIA_IMEI_SALIDA: 'Coincidencia IMEI Salida',
-      STATUS_IMEI_SALIDA: 'Status IMEI Salida'
+      DOC_NBR: 'DOC_NBR', CUST_ORDER_ID: 'CUST_ORDER_ID', ORDER_ITEM_ID: 'ORDER_ITEM_ID', SUBS_ID: 'SUBS_ID'
     };
 
     const ETIQUETAS_COLUMNA = {
       Codigo_Respuesta: 'Código de respuesta',
-      Respuesta_Sin_Procesar: 'Respuesta sin procesar',
-      IMEI_ENTRADA: 'IMEI ENTRADA',
-      IMEI_SALIDA: 'IMEI SALIDA',
-      RESOLUCION_TECNICA: 'RESOLUCION TECNICA',
-      COINCIDENCIA_IMEI_SALIDA: 'COINCIDENCIA IMEI SALIDA',
-      STATUS_IMEI_SALIDA: 'STATUS IMEI SALIDA'
+      Respuesta_Sin_Procesar: 'Respuesta sin procesar'
     };
 
     const datosGlobales = {};
@@ -189,10 +186,7 @@
     const imeiBusqueda = {};
     const paginasActuales = {};
     let vistaActualId = 'cargaGlobetek';
-    let chartPrincipalInst = null;
-    let chartSecundarioInst = null;
-    let timerImei = null;
-    let timerDropdown = null;
+    let chartsActivos = [];
 
     function limpiarTextoSinSimbolos(val) {
       if (val === null || val === undefined) return '';
@@ -201,49 +195,6 @@
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
         .trim();
-    }
-
-    // Etiqueta tipo alerta para Estado (Hoja 6) y ESTADO_GLOBETEK (Hojas 7 y 9)
-    function renderizarBadgeEstado(valor) {
-      const texto = String(valor || '').trim();
-      if (!texto) return '';
-
-      const norm = limpiarTextoSinSimbolos(texto).toLowerCase();
-      let estilos = 'bg-gray-100 text-gray-700 border-gray-300';
-
-      if (norm === 'activo' || norm === 'activado') {
-        estilos = 'bg-emerald-50 text-emerald-700 border-emerald-400';
-      } else if (norm.includes('pendiente')) {
-        estilos = 'bg-blue-50 text-blue-700 border-blue-300';
-      } else if (norm.includes('desbloque')) {
-        estilos = 'bg-amber-50 text-amber-700 border-amber-300';
-      } else if (norm.includes('no cargado') || norm.includes('bloquead') || norm.includes('bloqueo') || norm.includes('error') || norm.includes('rechaz')) {
-        estilos = 'bg-rose-50 text-rose-700 border-rose-300';
-      } else if (norm.includes('liberado')) {
-        estilos = 'bg-purple-50 text-purple-700 border-purple-300';
-      }
-
-      return `<span class="inline-flex items-center px-3 py-0.5 rounded-full text-[11px] font-semibold border ${estilos}">${texto}</span>`;
-    }
-
-    // Etiqueta tipo alerta para COINCIDENCIA IMEI SALIDA (SI = verde, NO = rojo/rosa)
-    function renderizarBadgeCoincidencia(valor) {
-      const texto = String(valor || '').trim().toUpperCase();
-      if (!texto) return '';
-      const estilos = texto === 'SI'
-        ? 'bg-emerald-50 text-emerald-700 border-emerald-400'
-        : 'bg-rose-50 text-rose-700 border-rose-300';
-      return `<span class="inline-flex items-center px-3 py-0.5 rounded-full text-[11px] font-bold border ${estilos}">${texto}</span>`;
-    }
-
-    // Etiqueta tipo alerta para STATUS IMEI SALIDA (En Stock = azul, Vendido/Proveedor = naranja)
-    function renderizarBadgeStatusSalida(valor) {
-      const texto = String(valor || '').trim();
-      if (!texto) return '';
-      const estilos = texto.toLowerCase() === 'en stock'
-        ? 'bg-blue-50 text-blue-700 border-blue-300'
-        : 'bg-orange-50 text-orange-700 border-orange-300';
-      return `<span class="inline-flex items-center px-3 py-0.5 rounded-full text-[11px] font-semibold border ${estilos}">${texto}</span>`;
     }
 
     function formatearSKU(val) {
@@ -263,6 +214,26 @@
         return `${pad.slice(0,3)}.${pad.slice(3,6)}.${pad.slice(6,10)}`;
       }
       return s;
+    }
+
+    function obtenerBadgeAlerta(valor) {
+      const texto = String(valor ?? '').trim();
+      const lower = texto.toLowerCase();
+      let clases = 'bg-gray-100 text-gray-700 border-gray-300';
+
+      if (lower.includes('activado') || lower === 'activo') {
+        clases = 'bg-emerald-100 text-emerald-800 border-emerald-300';
+      } else if (lower.includes('pendiente')) {
+        clases = 'bg-sky-100 text-sky-800 border-sky-300';
+      } else if (lower.includes('no cargado') || lower.includes('bloqueado') || lower.includes('error')) {
+        clases = 'bg-rose-100 text-rose-800 border-rose-300';
+      } else if (lower.includes('desbloqueando') || lower.includes('proceso')) {
+        clases = 'bg-amber-100 text-amber-800 border-amber-300';
+      } else if (lower.includes('liberado')) {
+        clases = 'bg-purple-100 text-[#4B116F] border-purple-300';
+      }
+
+      return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${clases}">${texto || 'Sin Estado'}</span>`;
     }
 
     function obtenerInfoFechaFlexible(fechaStr) {
@@ -289,7 +260,7 @@
 
     function cargarDatos() {
       document.getElementById('spinner').style.display = 'block';
-      document.getElementById('statusText').textContent = 'Conectando con Google Drive y consolidando las 9 vistas...';
+      document.getElementById('statusText').textContent = 'Conectando con Google Drive y consolidando las vistas...';
       const old = document.getElementById('jsonpScript');
       if (old) old.remove();
 
@@ -298,14 +269,14 @@
 
         const estRegsRaw = (payload.estadoEquipos && payload.estadoEquipos.registros) || [];
         const estadosPorImei = {};
-        for (let i = 0; i < estRegsRaw.length; i++) {
-          const k = String(estRegsRaw[i].IMEI || '').trim();
-          const e = String(estRegsRaw[i].Estado || '').trim().toUpperCase();
+        estRegsRaw.forEach(r => {
+          const k = String(r.IMEI || '').trim();
+          const e = String(r.Estado || '').trim().toUpperCase();
           if (k) {
             if (!estadosPorImei[k]) estadosPorImei[k] = new Set();
             estadosPorImei[k].add(e);
           }
-        }
+        });
 
         CONFIG_VISTAS.forEach(cfg => {
           const bloque = payload[cfg.id] || { registros: [] };
@@ -314,9 +285,7 @@
             if ('SKU' in copia) copia.SKU = formatearSKU(copia.SKU);
             if ('Respuesta_Sin_Procesar' in copia) copia.Respuesta_Sin_Procesar = limpiarTextoSinSimbolos(copia.Respuesta_Sin_Procesar);
             if ('Estado' in copia) copia.Estado = limpiarTextoSinSimbolos(copia.Estado);
-            if ('RESOLUCION_TECNICA' in copia) copia.RESOLUCION_TECNICA = limpiarTextoSinSimbolos(copia.RESOLUCION_TECNICA);
             copia.IMEI = String(copia.IMEI || '').trim();
-            copia._imeiLower = copia.IMEI.toLowerCase();
             copia.TAC = copia.TAC || copia.IMEI.slice(0, 8);
 
             if (cfg.id === 'estadoEquipos') {
@@ -344,7 +313,7 @@
         });
 
         document.getElementById('spinner').style.display = 'none';
-        document.getElementById('statusText').innerHTML = `✅ <b>Conectado:</b> ${datosGlobales.cargaGlobetek.originales.length.toLocaleString('es-CL')} ORACLE | ${datosGlobales.stockSsttHomologado.originales.length.toLocaleString('es-CL')} SSTT | ${datosGlobales.equiposCargados.originales.length.toLocaleString('es-CL')} cargados | ${datosGlobales.equiposErrorCarga.originales.length.toLocaleString('es-CL')} errores | <b>${datosGlobales.equiposParaCargar.originales.length.toLocaleString('es-CL')} para cargar</b> | ${datosGlobales.estadoEquipos.originales.length.toLocaleString('es-CL')} en estado | ${datosGlobales.ventas.originales.length.toLocaleString('es-CL')} ventas | ${datosGlobales.desaprovisionados.originales.length.toLocaleString('es-CL')} desaprov. | <b>${datosGlobales.alertaSstt.originales.length.toLocaleString('es-CL')} alertas SSTT</b>.`;
+        document.getElementById('statusText').innerHTML = `✅ <b>Conectado:</b> ${datosGlobales.cargaGlobetek.originales.length.toLocaleString('es-CL')} ORACLE | ${datosGlobales.stockSsttHomologado.originales.length.toLocaleString('es-CL')} SSTT | ${datosGlobales.equiposCargados.originales.length.toLocaleString('es-CL')} cargados | <b>${datosGlobales.equiposErrorCarga.originales.length.toLocaleString('es-CL')} errores</b> | ${datosGlobales.equiposParaCargar.originales.length.toLocaleString('es-CL')} para cargar | ${datosGlobales.estadoEquipos.originales.length.toLocaleString('es-CL')} en estado | ${datosGlobales.ventas.originales.length.toLocaleString('es-CL')} ventas | ${datosGlobales.desaprovisionados.originales.length.toLocaleString('es-CL')} desaprovisionados.`;
 
         renderizarTabs();
         renderizarVistaActual();
@@ -366,14 +335,18 @@
       nav.innerHTML = CONFIG_VISTAS.map(cfg => {
         const activo = cfg.id === vistaActualId;
         return `<button onclick="cambiarVista('${cfg.id}')"
-          class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition ${activo ? 'bg-[#E6007E] text-white shadow' : 'text-purple-100 hover:bg-white/10'}">
-          ${cfg.label}
+          class="w-full text-left px-3.5 py-2.5 rounded-lg text-xs font-semibold transition flex items-center justify-between ${
+            activo
+              ? 'bg-[#E6007E] text-white shadow-md'
+              : 'text-purple-100 hover:bg-white/10 hover:text-white'
+          }">
+          <span class="truncate">${cfg.label}</span>
+          ${activo ? '<span class="ml-2 text-[10px] opacity-90">▸</span>' : ''}
         </button>`;
       }).join('');
     }
 
     function cambiarVista(id) {
-      if (vistaActualId === id) return;
       vistaActualId = id;
       renderizarTabs();
       renderizarVistaActual();
@@ -382,46 +355,27 @@
     function obtenerFiltrados(vistaId, excluirCampo = null) {
       const orig = datosGlobales[vistaId]?.originales || [];
       const fMap = filtrosActivos[vistaId] || {};
-      const qImei = (excluirCampo !== 'IMEI') ? (imeiBusqueda[vistaId] || '').trim().toLowerCase() : '';
+      const qImei = (imeiBusqueda[vistaId] || '').trim().toLowerCase();
 
-      const filtrosActivosLista = [];
-      for (const [campo, setVals] of Object.entries(fMap)) {
-        if (campo !== excluirCampo && campo !== 'IMEI' && setVals && setVals.size > 0) {
-          filtrosActivosLista.push([campo, setVals]);
+      return orig.filter(row => {
+        if (excluirCampo !== 'IMEI' && qImei) {
+          if (!String(row.IMEI || '').toLowerCase().includes(qImei)) return false;
         }
-      }
-
-      if (!qImei && filtrosActivosLista.length === 0) return orig;
-
-      const resultado = [];
-      const n = orig.length;
-      const m = filtrosActivosLista.length;
-
-      for (let i = 0; i < n; i++) {
-        const row = orig[i];
-        if (qImei && !row._imeiLower.includes(qImei)) continue;
-
-        let pasa = true;
-        for (let j = 0; j < m; j++) {
-          const [campo, setVals] = filtrosActivosLista[j];
-          const val = String(row[campo] ?? '').trim();
-          if (!setVals.has(val)) {
-            pasa = false;
-            break;
+        for (const [campo, setVals] of Object.entries(fMap)) {
+          if (campo === excluirCampo || campo === 'IMEI') continue;
+          if (setVals && setVals.size > 0) {
+            const val = String(row[campo] ?? '').trim();
+            if (!setVals.has(val)) return false;
           }
         }
-        if (pasa) resultado.push(row);
-      }
-      return resultado;
+        return true;
+      });
     }
 
     function actualizarBusquedaImei(vistaId, valor) {
       imeiBusqueda[vistaId] = valor;
-      clearTimeout(timerImei);
-      timerImei = setTimeout(() => {
-        paginasActuales[vistaId] = 1;
-        actualizarResultadosDinamicos(vistaId);
-      }, 250);
+      paginasActuales[vistaId] = 1;
+      actualizarResultadosDinamicos(vistaId);
     }
 
     function toggleDropdown(campo) {
@@ -460,13 +414,10 @@
     }
 
     function filtrarOpcionesInternas(input, campo) {
-      clearTimeout(timerDropdown);
-      timerDropdown = setTimeout(() => {
-        const q = input.value.toLowerCase();
-        document.querySelectorAll(`#ms-list-${campo} label`).forEach(lbl => {
-          lbl.style.display = lbl.dataset.val.toLowerCase().includes(q) ? 'flex' : 'none';
-        });
-      }, 120);
+      const q = input.value.toLowerCase();
+      document.querySelectorAll(`#ms-list-${campo} label`).forEach(lbl => {
+        lbl.style.display = lbl.dataset.val.toLowerCase().includes(q) ? 'flex' : 'none';
+      });
     }
 
     function actualizarResultadosDinamicos(vistaId) {
@@ -479,7 +430,7 @@
       const kpiBox = document.getElementById('kpiSection');
       if (kpiBox) kpiBox.innerHTML = construirKPIs(cfg, filtrados);
 
-      if (cfg.tieneGraficos) dibujarGraficos(cfg, filtrados, true);
+      if (cfg.tieneGraficos) dibujarGraficos(cfg, filtrados);
       renderizarSoloTabla(cfg, filtrados);
     }
 
@@ -491,24 +442,15 @@
       const tbody = document.getElementById('tablaCuerpo');
       if (tbody) {
         tbody.innerHTML = slice.map(r => `<tr class="hover:bg-purple-50/60 transition">` + cfg.columnas.map(c => {
-          const val = r[c] ?? '';
+          let val = r[c] ?? '';
+          if (c === 'SKU') val = formatearSKU(val);
+          else if (c === 'Respuesta_Sin_Procesar') val = limpiarTextoSinSimbolos(val);
 
-          // Badges de alerta en Estado (Hoja 6) y ESTADO_GLOBETEK (Hojas 7 y 9)
-          if ((cfg.id === 'estadoEquipos' && c === 'Estado') || ((cfg.id === 'ventas' || cfg.id === 'alertaSstt') && c === 'ESTADO_GLOBETEK')) {
-            return `<td class="px-3 py-2 text-xs whitespace-nowrap">${renderizarBadgeEstado(val)}</td>`;
-          }
-          // Badge SI (verde) / NO (rojo/rosa) para COINCIDENCIA IMEI SALIDA
-          if (c === 'COINCIDENCIA_IMEI_SALIDA') {
-            return `<td class="px-3 py-2 text-xs whitespace-nowrap">${renderizarBadgeCoincidencia(val)}</td>`;
-          }
-          // Badge En Stock (azul) / Vendido o Enviado por proveedor (naranja) para STATUS IMEI SALIDA
-          if (c === 'STATUS_IMEI_SALIDA') {
-            return `<td class="px-3 py-2 text-xs whitespace-nowrap">${renderizarBadgeStatusSalida(val)}</td>`;
+          if ((cfg.id === 'estadoEquipos' && c === 'Estado') || (cfg.id === 'ventas' && c === 'ESTADO_GLOBETEK')) {
+            return `<td class="px-3 py-2 text-xs whitespace-nowrap">${obtenerBadgeAlerta(val)}</td>`;
           }
 
-          const cls = (c === 'SKU' || c === 'IMEI' || c === 'TAC' || c === 'IMEI_ENTRADA' || c === 'IMEI_SALIDA')
-            ? 'font-mono text-[#4B116F] font-semibold'
-            : 'text-gray-700';
+          const cls = (c === 'SKU' || c === 'IMEI' || c === 'TAC') ? 'font-mono text-[#4B116F] font-semibold' : 'text-gray-700';
           return `<td class="px-3 py-2 text-xs whitespace-nowrap ${cls}">${val}</td>`;
         }).join('') + `</tr>`).join('');
       }
@@ -525,17 +467,11 @@
       if (btnNext) btnNext.disabled = pag >= totalPags;
     }
 
-    function destruirGraficosActivos() {
-      if (chartPrincipalInst) { chartPrincipalInst.destroy(); chartPrincipalInst = null; }
-      if (chartSecundarioInst) { chartSecundarioInst.destroy(); chartSecundarioInst = null; }
-    }
-
     function renderizarVistaActual() {
       const cfg = CONFIG_VISTAS.find(c => c.id === vistaActualId);
       const dataObj = datosGlobales[vistaActualId];
       if (!cfg || !dataObj) return;
 
-      destruirGraficosActivos();
       const filtrados = obtenerFiltrados(cfg.id);
       dataObj.filtrados = filtrados;
 
@@ -548,8 +484,6 @@
           <span class="bg-[#781C9E] text-white text-xs font-bold px-3 py-1 rounded-full">🕒 Estado Globetek: ${dataObj.meta.fechaActualizacionGlobetek || '--'}</span>`;
       } else if (cfg.id === 'desaprovisionados') {
         badgesHtml = `<span class="bg-[#4B116F] text-white text-xs font-bold px-3 py-1 rounded-full">📁 Archivos Consolidados: ${dataObj.meta.cantidadArchivos || 0}</span>`;
-      } else if (cfg.id === 'alertaSstt') {
-        badgesHtml = `<span class="bg-[#4B116F] text-white text-xs font-bold px-3 py-1 rounded-full">📅 Archivo SSTT: ${dataObj.meta.fechaArchivo || 'Sin fecha'}</span>`;
       } else if (dataObj.meta.fechaArchivo) {
         badgesHtml = `<span class="bg-[#4B116F] text-white text-xs font-bold px-3 py-1 rounded-full">📅 Fecha Archivo: ${dataObj.meta.fechaArchivo}</span>`;
       }
@@ -570,12 +504,7 @@
 
         const seleccionados = filtrosActivos[cfg.id][campo] || new Set();
         const baseParaOpciones = obtenerFiltrados(cfg.id, campo);
-        const setOps = new Set();
-        for (let i = 0; i < baseParaOpciones.length; i++) {
-          const val = String(baseParaOpciones[i][campo] ?? '').trim();
-          if (val) setOps.add(val);
-        }
-        const opciones = Array.from(setOps).sort();
+        const opciones = [...new Set(baseParaOpciones.map(r => String(r[campo] ?? '').trim()).filter(Boolean))].sort();
         const etiquetaBtn = seleccionados.size === 0
           ? 'Todos'
           : seleccionados.size === 1
@@ -687,53 +616,18 @@
       `;
 
       renderizarSoloTabla(cfg, filtrados);
-      if (cfg.tieneGraficos) dibujarGraficos(cfg, filtrados, false);
+      if (cfg.tieneGraficos) dibujarGraficos(cfg, filtrados);
     }
 
     function construirKPIs(cfg, filtrados) {
-      if (cfg.tipo === 'alertaSstt') {
-        const total = filtrados.length;
-        let coincideSi = 0, coincideNo = 0, enStock = 0, vendidoProv = 0;
-        for (let i = 0; i < total; i++) {
-          const r = filtrados[i];
-          if (r.COINCIDENCIA_IMEI_SALIDA === 'SI') coincideSi++;
-          else coincideNo++;
-          if (r.STATUS_IMEI_SALIDA === 'En Stock') enStock++;
-          else vendidoProv++;
-        }
-        return `
-          <div class="wom-card p-5 border-t-4 border-[#4B116F]">
-            <p class="text-xs font-bold uppercase text-gray-400">Total Alertas SSTT</p>
-            <p class="text-3xl font-black text-[#4B116F] mt-1">${total.toLocaleString('es-CL')}</p>
-            <p class="text-[11px] text-gray-400 mt-1">Coincidencias con Ventas</p>
-          </div>
-          <div class="wom-card p-5 border-t-4 border-rose-500">
-            <p class="text-xs font-bold uppercase text-gray-400">Coincidencia IMEI Salida: NO</p>
-            <p class="text-3xl font-black text-rose-700 mt-1">${coincideNo.toLocaleString('es-CL')}</p>
-            <p class="text-[11px] font-semibold text-emerald-700 mt-1">SI: ${coincideSi.toLocaleString('es-CL')}</p>
-          </div>
-          <div class="wom-card p-5 border-t-4 border-blue-500">
-            <p class="text-xs font-bold uppercase text-gray-400">IMEI Salida: En Stock</p>
-            <p class="text-3xl font-black text-blue-700 mt-1">${enStock.toLocaleString('es-CL')}</p>
-            <p class="text-[11px] text-gray-400 mt-1">En ORACLE o SSTT Homologado</p>
-          </div>
-          <div class="wom-card p-5 border-t-4 border-orange-500">
-            <p class="text-xs font-bold uppercase text-gray-400">Vendido o Enviado por Proveedor</p>
-            <p class="text-3xl font-black text-orange-700 mt-1">${vendidoProv.toLocaleString('es-CL')}</p>
-            <p class="text-[11px] text-gray-400 mt-1">No figura en stock homologado</p>
-          </div>`;
-      }
       if (cfg.tipo === 'estado') {
-        const setUnicos = new Set();
+        const totalUnicos = new Set(filtrados.map(r => r.IMEI).filter(Boolean)).size;
         const conteo = {};
-        for (let i = 0; i < filtrados.length; i++) {
-          const r = filtrados[i];
-          if (r.IMEI) setUnicos.add(r.IMEI);
+        filtrados.forEach(r => {
           const e = r.Estado || 'Sin Estado';
           if (!conteo[e]) conteo[e] = new Set();
           if (r.IMEI) conteo[e].add(r.IMEI);
-        }
-        const totalUnicos = setUnicos.size;
+        });
         return `<div class="wom-card p-5 border-t-4 border-[#4B116F]">
           <p class="text-xs font-bold uppercase text-gray-400">Total Equipos</p>
           <p class="text-3xl font-black text-[#4B116F] mt-1">${totalUnicos.toLocaleString('es-CL')}</p>
@@ -748,106 +642,65 @@
         }).join('');
       }
       if (cfg.tipo === 'ventas') {
-        const setUnicos = new Set();
-        const setNoCarg = new Set();
-        const setSkus = new Set();
-        for (let i = 0; i < filtrados.length; i++) {
-          const r = filtrados[i];
-          if (r.IMEI) {
-            setUnicos.add(r.IMEI);
-            if (r.ESTADO_GLOBETEK === 'No Cargado en Globetek') setNoCarg.add(r.IMEI);
-          }
-          if (r.SKU) setSkus.add(r.SKU);
-        }
-        const unicos = setUnicos.size;
-        const noCarg = setNoCarg.size;
+        const unicos = new Set(filtrados.map(r => r.IMEI).filter(Boolean)).size;
+        const noCarg = new Set(filtrados.filter(r => r.ESTADO_GLOBETEK === 'No Cargado en Globetek').map(r => r.IMEI)).size;
         const carg = unicos - noCarg;
+        const skus = new Set(filtrados.map(r => r.SKU).filter(Boolean)).size;
         return `
           <div class="wom-card p-5 border-t-4 border-[#4B116F]"><p class="text-xs font-bold uppercase text-gray-400">Total Ventas (IMEI)</p><p class="text-3xl font-black text-[#4B116F] mt-1">${unicos.toLocaleString('es-CL')}</p></div>
           <div class="wom-card p-5 border-t-4 border-emerald-500"><p class="text-xs font-bold uppercase text-gray-400">Cargadas en Globetek</p><p class="text-3xl font-black text-emerald-700 mt-1">${carg.toLocaleString('es-CL')}</p></div>
           <div class="wom-card p-5 border-t-4 border-amber-500"><p class="text-xs font-bold uppercase text-gray-400">No Cargadas Globetek</p><p class="text-3xl font-black text-amber-700 mt-1">${noCarg.toLocaleString('es-CL')}</p></div>
-          <div class="wom-card p-5 border-t-4 border-[#E6007E]"><p class="text-xs font-bold uppercase text-gray-400">SKUs Únicos</p><p class="text-3xl font-black text-[#E6007E] mt-1">${setSkus.size}</p></div>`;
+          <div class="wom-card p-5 border-t-4 border-[#E6007E]"><p class="text-xs font-bold uppercase text-gray-400">SKUs Únicos</p><p class="text-3xl font-black text-[#E6007E] mt-1">${skus}</p></div>`;
       }
       if (cfg.tipo === 'desaprovisionados') {
-        const setUnicos = new Set();
-        for (let i = 0; i < filtrados.length; i++) if (filtrados[i].IMEI) setUnicos.add(filtrados[i].IMEI);
+        const unicos = new Set(filtrados.map(r => r.IMEI).filter(Boolean)).size;
         return `<div class="wom-card p-5 border-t-4 border-[#E6007E]">
           <p class="text-xs font-bold uppercase text-gray-400">Total Equipos Desaprovisionados</p>
-          <p class="text-3xl font-black text-[#4B116F] mt-1">${setUnicos.size.toLocaleString('es-CL')}</p>
+          <p class="text-3xl font-black text-[#4B116F] mt-1">${unicos.toLocaleString('es-CL')}</p>
         </div>`;
-      }
-      const setMarcas = new Set(), setSkus = new Set(), setOrgs = new Set();
-      for (let i = 0; i < filtrados.length; i++) {
-        const d = filtrados[i];
-        if (d.MARCA) setMarcas.add(d.MARCA);
-        if (d.SKU) setSkus.add(d.SKU);
-        if (d.ORG) setOrgs.add(d.ORG);
       }
       return `
         <div class="wom-card p-5 border-t-4 border-[#E6007E]"><p class="text-xs font-bold uppercase text-gray-400">Total Equipos</p><p class="text-3xl font-black text-[#4B116F] mt-1">${filtrados.length.toLocaleString('es-CL')}</p></div>
-        <div class="wom-card p-5 border-t-4 border-[#781C9E]"><p class="text-xs font-bold uppercase text-gray-400">Marcas Activas</p><p class="text-3xl font-black text-[#781C9E] mt-1">${setMarcas.size}</p></div>
-        <div class="wom-card p-5 border-t-4 border-[#4B116F]"><p class="text-xs font-bold uppercase text-gray-400">SKUs Únicos</p><p class="text-3xl font-black text-[#4B116F] mt-1">${setSkus.size}</p></div>
-        <div class="wom-card p-5 border-t-4 border-[#E6007E]"><p class="text-xs font-bold uppercase text-gray-400">Organizaciones (ORG)</p><p class="text-3xl font-black text-[#E6007E] mt-1">${setOrgs.size}</p></div>`;
+        <div class="wom-card p-5 border-t-4 border-[#781C9E]"><p class="text-xs font-bold uppercase text-gray-400">Marcas Activas</p><p class="text-3xl font-black text-[#781C9E] mt-1">${new Set(filtrados.map(d => d.MARCA).filter(Boolean)).size}</p></div>
+        <div class="wom-card p-5 border-t-4 border-[#4B116F]"><p class="text-xs font-bold uppercase text-gray-400">SKUs Únicos</p><p class="text-3xl font-black text-[#4B116F] mt-1">${new Set(filtrados.map(d => d.SKU).filter(Boolean)).size}</p></div>
+        <div class="wom-card p-5 border-t-4 border-[#E6007E]"><p class="text-xs font-bold uppercase text-gray-400">Organizaciones (ORG)</p><p class="text-3xl font-black text-[#E6007E] mt-1">${new Set(filtrados.map(d => d.ORG).filter(Boolean)).size}</p></div>`;
     }
 
-    function dibujarGraficos(cfg, filtrados, reutilizar = false) {
-      if (!reutilizar) destruirGraficosActivos();
+    function dibujarGraficos(cfg, filtrados) {
+      chartsActivos.forEach(c => c.destroy());
+      chartsActivos = [];
 
       if (cfg.tipo === 'ventas' || cfg.tipo === 'desaprovisionados') {
         const c = {};
-        for (let i = 0; i < filtrados.length; i++) {
-          const d = filtrados[i];
+        filtrados.forEach(d => {
           const k = d.SKU ? `${d.SKU}${d.DESCRIPCION ? ' - ' + d.DESCRIPCION : ''}` : 'Sin SKU';
           if (!c[k]) c[k] = new Set();
           if (d.IMEI) c[k].add(d.IMEI);
-        }
+        });
         const ord = Object.entries(c).map(([k, s]) => [k, s.size]).sort((a,b) => b[1]-a[1]).slice(0, 25);
-        const labels = ord.map(x => x[0]);
-        const data = ord.map(x => x[1]);
-
-        if (reutilizar && chartPrincipalInst) {
-          chartPrincipalInst.data.labels = labels;
-          chartPrincipalInst.data.datasets[0].data = data;
-          chartPrincipalInst.update('none');
-        } else {
-          chartPrincipalInst = new Chart(document.getElementById('chartPrincipal'), {
-            type: 'bar',
-            data: { labels, datasets: [{ label: 'Equipos', data, backgroundColor: '#781C9E', hoverBackgroundColor: '#E6007E', borderRadius: 6 }] },
-            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { maxRotation: 35, minRotation: 20, font: { size: 10 } } }, y: { beginAtZero: true } } }
-          });
-        }
+        chartsActivos.push(new Chart(document.getElementById('chartPrincipal'), {
+          type: 'bar',
+          data: { labels: ord.map(x => x[0]), datasets: [{ label: 'Equipos', data: ord.map(x => x[1]), backgroundColor: '#781C9E', hoverBackgroundColor: '#E6007E', borderRadius: 6 }] },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { maxRotation: 35, minRotation: 20, font: { size: 10 } } }, y: { beginAtZero: true } } }
+        }));
       } else {
         const c1 = {}, c2 = {};
-        for (let i = 0; i < filtrados.length; i++) {
-          const d = filtrados[i];
+        filtrados.forEach(d => {
           const m = d.MARCA || 'Sin marca'; c1[m] = (c1[m] || 0) + 1;
           const o = d.ORG || 'Sin ORG'; c2[o] = (c2[o] || 0) + 1;
-        }
+        });
         const ord1 = Object.entries(c1).sort((a,b) => b[1]-a[1]);
         const ord2 = Object.entries(c2).sort((a,b) => b[1]-a[1]).slice(0, 10);
-        const labels1 = ord1.map(x => x[0]), data1 = ord1.map(x => x[1]);
-        const labels2 = ord2.map(x => x[0]), data2 = ord2.map(x => x[1]);
-
-        if (reutilizar && chartPrincipalInst && chartSecundarioInst) {
-          chartPrincipalInst.data.labels = labels1;
-          chartPrincipalInst.data.datasets[0].data = data1;
-          chartPrincipalInst.update('none');
-
-          chartSecundarioInst.data.labels = labels2;
-          chartSecundarioInst.data.datasets[0].data = data2;
-          chartSecundarioInst.update('none');
-        } else {
-          chartPrincipalInst = new Chart(document.getElementById('chartPrincipal'), {
-            type: 'bar',
-            data: { labels: labels1, datasets: [{ label: 'Equipos', data: data1, backgroundColor: '#781C9E', hoverBackgroundColor: '#E6007E', borderRadius: 6 }] },
-            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
-          });
-          chartSecundarioInst = new Chart(document.getElementById('chartSecundario'), {
-            type: 'doughnut',
-            data: { labels: labels2, datasets: [{ data: data2, backgroundColor: ['#4B116F','#E6007E','#781C9E','#A855F7','#F472B6','#C084FC','#6D28D9','#DB2777'] }] },
-            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
-          });
-        }
+        chartsActivos.push(new Chart(document.getElementById('chartPrincipal'), {
+          type: 'bar',
+          data: { labels: ord1.map(x => x[0]), datasets: [{ label: 'Equipos', data: ord1.map(x => x[1]), backgroundColor: '#781C9E', hoverBackgroundColor: '#E6007E', borderRadius: 6 }] },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+        }));
+        chartsActivos.push(new Chart(document.getElementById('chartSecundario'), {
+          type: 'doughnut',
+          data: { labels: ord2.map(x => x[0]), datasets: [{ data: ord2.map(x => x[1]), backgroundColor: ['#4B116F','#E6007E','#781C9E','#A855F7','#F472B6','#C084FC','#6D28D9','#DB2777'] }] },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+        }));
       }
     }
 
